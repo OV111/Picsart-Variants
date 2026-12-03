@@ -2,8 +2,9 @@
 
 React 19 + Vite + TypeScript + Tailwind CSS 4 + shadcn/ui.
 
-The studio flow: **upload → preview → describe a transformation → generate → compare →
-export**. The backend owns uploads, storage, and AI calls; this app never sees API keys.
+A dark, Picsart-style studio. The first page is **Create**: a template carousel, a
+generation grid, and a composer pinned to the bottom. The backend owns uploads, storage,
+and AI calls; this app never sees API keys.
 
 ## Requirements
 
@@ -25,10 +26,6 @@ App: http://localhost:5173
 | Variable | Description |
 |---|---|
 | `VITE_API_BASE_URL` | Backend base URL (default `http://localhost:3000`) |
-| `VITE_MOCK_GENERATION` | `true` simulates generation locally; `false` calls `/api/jobs` |
-
-Demo mode is enabled in `.env.example` so the full flow works before the AI backend
-(Stage 4) is wired. Set `VITE_MOCK_GENERATION=false` once the jobs API is live.
 
 ## Scripts
 
@@ -44,22 +41,29 @@ Demo mode is enabled in `.env.example` so the full flow works before the AI back
 ```
 src/
 ├── components/
-│   ├── studio/          # Upload, preview, transformation, progress, results, compare
+│   ├── composer/        # Source slot, prompt, mode switch, settings, generate
+│   ├── layout/          # App shell, sidebar, top bar
 │   └── ui/              # shadcn/ui primitives
+├── pages/
+│   └── create/          # Create page, empty state, templates, generation grid
 ├── hooks/
-│   └── use-studio.ts    # Studio state machine + polling/mock generation
+│   └── useComposer.ts   # Upload, prompt state and demo generation
 ├── lib/
-│   ├── api.ts           # Typed API client (native fetch + XHR upload progress)
-│   ├── mock.ts          # Demo generation adapter
-│   ├── format.ts        # Duration/size/date formatting
-│   └── types.ts         # Shared API types
+│   ├── api/             # client.ts, videos.ts, index.ts
+│   ├── types/           # video.ts, generation.ts, index.ts
+│   ├── format.ts
+│   ├── mock.ts
+│   ├── options.ts
+│   └── templates.ts
 ├── App.tsx
 └── main.tsx
 ```
 
+Each folder exposes its public surface through an `index.ts`.
+
 ## Notes
 
-- Upload progress uses `XMLHttpRequest`; the rest of the API uses native `fetch`.
-- The video preview and compare view use the Cloudinary URLs returned by the backend.
-- Export downloads the selected variation (falls back to opening the asset if the
-  cross-origin fetch is blocked).
+- Uploads are real: `POST /api/videos`, Cloudinary, then the video appears in the composer.
+- Generation is simulated on the Create page until the jobs API lands. Variations are
+  derived from the uploaded clip with Cloudinary effects.
+- Reference images and the other pages (Board, Library, Result detail) are not wired yet.

@@ -1,22 +1,24 @@
-export async function downloadVideo(
-  url: string,
-  filename: string,
-): Promise<void> {
+/** Save a remote file. Falls back to opening it in a new tab if the fetch is blocked (CORS). */
+export async function downloadFile(url: string, filename: string): Promise<void> {
   try {
     const response = await fetch(url);
-    if (!response.ok) throw new Error(`Download failed (${response.status})`);
-
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const blob = await response.blob();
-    const objectUrl = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = objectUrl;
-    anchor.download = filename;
-    document.body.append(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(objectUrl);
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(href), 1000);
   } catch {
-    // Cross-origin fallback: open the asset so the browser can save it.
     window.open(url, '_blank', 'noopener,noreferrer');
   }
+}
+
+/** "my clip.final.mp4" + 2 → "my-clip.final-v2.mp4" */
+export function variationFilename(sourceName: string, index: number): string {
+  const base = sourceName.replace(/\.[^.]+$/, '').replace(/\s+/g, '-') || 'variation';
+  return `${base}-v${index + 1}.mp4`;
 }

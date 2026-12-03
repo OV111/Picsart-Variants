@@ -1,64 +1,42 @@
-import type { CreateJobInput, Job, Variation, Video } from './types';
+import type { Generation, GenerationInput } from '@/lib/types';
 
-const MOCK_EFFECTS = [
-  'e_grayscale',
-  'e_sepia',
-  'e_negate',
-  'e_vignette',
-];
+const EFFECTS = ['e_grayscale', 'e_sepia', 'e_negate', 'e_vignette'];
 
-export function isMockGenerationEnabled(): boolean {
-  const flag = import.meta.env.VITE_MOCK_GENERATION as string | undefined;
-
-  if (flag === 'false') return false;
-  if (flag === 'true') return true;
-  return import.meta.env.DEV;
-}
-
-export function createMockJob(video: Video, input: CreateJobInput): Job {
-  const now = new Date().toISOString();
-  const count = Math.min(Math.max(input.variationCount ?? 4, 1), 6);
-  const jobId = `mock_${Math.random().toString(36).slice(2, 10)}`;
-
-  const variations: Variation[] = Array.from({ length: count }, (_, index) => ({
-    id: `${jobId}_v${index}`,
-    jobId,
-    status: 'PENDING',
-    url: null,
-    thumbnailUrl: null,
-    providerJobId: null,
-    error: null,
-    metadata: null,
-    createdAt: now,
-    updatedAt: now,
-  }));
+export function createMockGeneration(input: GenerationInput): Generation {
+  const id = `mock-${Date.now()}`;
+  const variations = EFFECTS.slice(0, input.settings.variations).map(
+    (effect, index) => ({
+      id: `${id}-v${index + 1}`,
+      status: 'processing' as const,
+      url: withEffect(input.video.url, effect),
+      thumbnailUrl: withEffect(
+        input.video.thumbnailUrl ?? input.video.url,
+        effect,
+      ),
+    }),
+  );
 
   return {
-    id: jobId,
-    videoId: video.id,
-    status: 'PROCESSING',
-    transformationType: input.transformationType,
+    id,
+    videoId: input.video.id,
+    videoName: input.video.originalFilename,
+    video: input.video,
+    mode: input.mode,
     prompt: input.prompt,
-    referenceImageUrls: input.referenceImageUrls ?? [],
-    error: null,
-    createdAt: now,
-    updatedAt: now,
-    startedAt: now,
-    completedAt: null,
+    model: input.model,
+    settings: input.settings,
+    referenceCount: input.references.length,
+    referenceKinds: input.references.map((reference) => reference.kind),
+    status: 'processing',
+    progress: 0,
     variations,
-    video,
+    createdAt: new Date().toISOString(),
   };
 }
 
-/**
- * Demo-only: derives a visually different Cloudinary URL from the source clip by
- * injecting a transformation segment. Falls back to the original URL.
- */
-export function mockVariantUrl(sourceUrl: string, index: number): string {
+function withEffect(url: string, effect: string): string {
   const marker = '/video/upload/';
-  const at = sourceUrl.indexOf(marker);
-  if (at === -1) return sourceUrl;
-
-  const effect = MOCK_EFFECTS[index % MOCK_EFFECTS.length];
-  return `${sourceUrl.slice(0, at + marker.length)}${effect}/${sourceUrl.slice(at + marker.length)}`;
+  const at = url.indexOf(marker);
+  if (at === -1) return url;
+  return `${url.slice(0, at + marker.length)}${effect}/${url.slice(at + marker.length)}`;
 }
