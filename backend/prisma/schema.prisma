@@ -1,0 +1,87 @@
+// Picsart Variants — Prisma schema
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum JobStatus {
+  QUEUED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+}
+
+enum TransformationType {
+  PRODUCT
+  CLOTHING
+  BACKGROUND
+  LIGHTING
+  STYLE
+  OTHER
+}
+
+enum VariationStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+}
+
+model Video {
+  id                 String   @id @default(cuid())
+  originalFilename   String
+  cloudinaryPublicId String
+  url                String
+  thumbnailUrl       String?
+  durationSeconds    Float?
+  width              Int?
+  height             Int?
+  sizeBytes          Int?
+  mimeType           String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  jobs Job[]
+}
+
+model Job {
+  id                 String             @id @default(cuid())
+  videoId            String
+  video              Video              @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  status             JobStatus          @default(QUEUED)
+  transformationType TransformationType
+  prompt             String
+  referenceImageUrls String[]           @default([])
+  error              String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  startedAt          DateTime?
+  completedAt        DateTime?
+
+  variations Variation[]
+
+  @@index([videoId])
+  @@index([status])
+}
+
+model Variation {
+  id            String          @id @default(cuid())
+  jobId         String
+  job           Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  status        VariationStatus @default(PENDING)
+  url           String?
+  thumbnailUrl  String?
+  providerJobId String?
+  error         String?
+  metadata      Json?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([jobId])
+}

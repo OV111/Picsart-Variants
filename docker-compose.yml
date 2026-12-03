@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: picsart-variants-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: variants
+      POSTGRES_PASSWORD: variants
+      POSTGRES_DB: variants
+    ports:
+      - "5433:5432"
+    volumes:
+      - variants_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U variants -d variants"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  variants_pgdata:

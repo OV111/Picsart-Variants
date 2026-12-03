@@ -1,0 +1,49 @@
+import { BadRequestException, Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  MulterModule,
+  type MulterModuleOptions,
+} from '@nestjs/platform-express';
+import { StorageModule } from '../storage/storage.module.js';
+import { VideoProbeService } from './video-probe.service.js';
+import { VideosController } from './videos.controller.js';
+import { VideosService } from './videos.service.js';
+
+@Module({
+  imports: [
+    StorageModule,
+    MulterModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService): MulterModuleOptions => {
+        const maxMb = config.get<number>('MAX_UPLOAD_MB') ?? 100;
+        const allowed = (
+          config.get<string>('ALLOWED_VIDEO_MIME') ??
+          'video/mp4,video/quicktime,video/webm'
+        )
+          .split(',')
+          .map((type) => type.trim())
+          .filter(Boolean);
+
+        return {
+          limits: { fileSize: maxMb * 1024 * 1024 },
+          fileFilter: (_request, file, callback) => {
+            if (!allowed.includes(file.mimetype)) {
+              callback(
+                new BadRequestException(
+                  `Unsupported video type "${file.mimetype}". Allowed: ${allowed.join(', ')}`,
+                ),
+                false,
+              );
+              return;
+            }
+
+            callback(null, true);
+          },
+        };
+      },
+    }),
+  ],
+  controllers: [VideosController],
+  providers: [VideosService, VideoProbeService],
+})
+export class VideosModule {}

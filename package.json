@@ -1,0 +1,12 @@
+{
+  "name": "picsart-variants",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Picsart Variants - AI-powered video transformation and creative variation studio",
+  "scripts": {
+    "dev:full": "node scripts/dev-full.mjs",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres"
+  }
+}
