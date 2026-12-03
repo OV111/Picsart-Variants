@@ -7,6 +7,7 @@ import {
   PROCESS_VIDEO_JOB,
   type ProcessVideoJobData,
   RECOVERY_BATCH_SIZE,
+  RECOVERY_MAX_PAGES,
   STALE_UPLOADED_AFTER_MS,
   STUCK_PROCESSING_AFTER_MS,
   VIDEO_PROCESSING_QUEUE,
@@ -24,6 +25,7 @@ const IN_FLIGHT: ReadonlySet<JobState | 'unknown'> = new Set([
 interface Candidate {
   id: string;
   status: VideoStatus;
+  updatedAt: Date;
 }
 
 type Outcome = 'in-flight' | 'requeued' | 'failed';
@@ -53,19 +55,28 @@ export class VideoRecoveryService {
   async recover(now = new Date()): Promise<RecoveryResult> {
     const result: RecoveryResult = { requeued: 0, failed: 0, errors: 0 };
 
-    for (const video of await this.findCandidates(now)) {
-      // One broken video must not block the rest; it stays a candidate for the next sweep.
-      try {
-        const outcome = await this.recoverOne(video);
-        if (outcome === 'requeued') result.requeued++;
-        if (outcome === 'failed') result.failed++;
-      } catch (error) {
-        result.errors++;
-        this.logger.error(
-          `Could not recover video ${video.id}`,
-          error instanceof Error ? error.stack : String(error),
-        );
+    let after: Candidate | undefined;
+
+    for (let page = 0; page < RECOVERY_MAX_PAGES; page++) {
+      const batch = await this.findCandidates(now, after);
+
+      for (const video of batch) {
+        // One broken video must not block the rest; it stays a candidate for the next sweep.
+        try {
+          const outcome = await this.recoverOne(video);
+          if (outcome === 'requeued') result.requeued++;
+          if (outcome === 'failed') result.failed++;
+        } catch (error) {
+          result.errors++;
+          this.logger.error(
+            `Could not recover video ${video.id}`,
+            error instanceof Error ? error.stack : String(error),
+          );
+        }
       }
+
+      if (batch.length < RECOVERY_BATCH_SIZE) break;
+      after = batch.at(-1);
     }
 
     if (result.requeued || result.failed || result.errors) {
@@ -77,11 +88,22 @@ export class VideoRecoveryService {
     return result;
   }
 
-  private findCandidates(now: Date): Promise<Candidate[]> {
+  // Keyset paging on (updatedAt, id) captured before the page was processed: rows that change
+  // while we work (marked FAILED, re-claimed) cannot shift the next page.
+  private findCandidates(now: Date, after?: Candidate): Promise<Candidate[]> {
     const olderThan = (ms: number) => new Date(now.getTime() - ms);
+    const afterPrevious = after
+      ? {
+          OR: [
+            { updatedAt: { gt: after.updatedAt } },
+            { updatedAt: after.updatedAt, id: { gt: after.id } },
+          ],
+        }
+      : {};
 
     return this.prisma.video.findMany({
       where: {
+        AND: [afterPrevious],
         OR: [
           {
             status: VideoStatus.UPLOADED,
@@ -93,8 +115,8 @@ export class VideoRecoveryService {
           },
         ],
       },
-      select: { id: true, status: true },
-      orderBy: { updatedAt: 'asc' },
+      select: { id: true, status: true, updatedAt: true },
+      orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
       take: RECOVERY_BATCH_SIZE,
     });
   }

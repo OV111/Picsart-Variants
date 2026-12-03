@@ -27,3 +27,6 @@ export const STALE_UPLOADED_AFTER_MS = 60_000;
 // Only a hint for when to look: an active job is never touched, however long it runs.
 export const STUCK_PROCESSING_AFTER_MS = 5 * 60_000;
 export const RECOVERY_BATCH_SIZE = 100;
+// A backlog of healthy queued videos fills the first pages, so the sweep must look past them
+// to reach real orphans, but a single sweep still stays bounded.
+export const RECOVERY_MAX_PAGES = 10;

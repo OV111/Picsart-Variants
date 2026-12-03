@@ -7,10 +7,13 @@ import { VideoRecoveryService } from './video-recovery.service.js';
 
 const NOW = new Date('2026-12-03T12:00:00Z');
 
-function setup(
-  videos: { id: string; status: VideoStatus }[],
-  jobStates: Record<string, string> = {},
-) {
+interface Row {
+  id: string;
+  status: VideoStatus;
+  updatedAt: Date;
+}
+
+function setup(videos: Row[], jobStates: Record<string, string> = {}) {
   const removed: string[] = [];
   const prisma = { video: { findMany: vi.fn().mockResolvedValue(videos) } };
   const videoProcessing = { markFailed: vi.fn().mockResolvedValue(undefined) };
@@ -40,8 +43,17 @@ function setup(
   return { service, prisma, videoProcessing, queue, removed };
 }
 
-const uploaded = (id: string) => ({ id, status: VideoStatus.UPLOADED });
-const processing = (id: string) => ({ id, status: VideoStatus.PROCESSING });
+const OLD = new Date('2026-12-03T10:00:00Z');
+const uploaded = (id: string): Row => ({
+  id,
+  status: VideoStatus.UPLOADED,
+  updatedAt: OLD,
+});
+const processing = (id: string): Row => ({
+  id,
+  status: VideoStatus.PROCESSING,
+  updatedAt: OLD,
+});
 
 describe('VideoRecoveryService', () => {
   it('only looks at UPLOADED videos older than 1 minute and PROCESSING ones older than 5', async () => {
@@ -52,6 +64,7 @@ describe('VideoRecoveryService', () => {
     expect(prisma.video.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
+          AND: [{}],
           OR: [
             {
               status: VideoStatus.UPLOADED,
@@ -63,9 +76,55 @@ describe('VideoRecoveryService', () => {
             },
           ],
         },
+        orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
         take: 100,
       }),
     );
+  });
+
+  it('pages past a full batch of healthy queued videos to reach an orphan', async () => {
+    const queued = Array.from({ length: 100 }, (_, index) =>
+      uploaded(`queued-${String(index).padStart(3, '0')}`),
+    );
+    const jobStates = Object.fromEntries(
+      queued.map((video) => [video.id, 'waiting']),
+    );
+    const { service, prisma, queue } = setup([], jobStates);
+    prisma.video.findMany
+      .mockResolvedValueOnce(queued)
+      .mockResolvedValueOnce([uploaded('orphan')]);
+
+    const result = await service.recover(NOW);
+
+    expect(prisma.video.findMany).toHaveBeenCalledTimes(2);
+    expect(prisma.video.findMany.mock.calls[1][0].where.AND).toEqual([
+      {
+        OR: [
+          { updatedAt: { gt: OLD } },
+          { updatedAt: OLD, id: { gt: 'queued-099' } },
+        ],
+      },
+    ]);
+    expect(queue.add).toHaveBeenCalledWith(
+      'process-video',
+      { videoId: 'orphan' },
+      { jobId: 'orphan' },
+    );
+    expect(result.requeued).toBe(1);
+  });
+
+  it('stops after the page limit so one sweep stays bounded', async () => {
+    const full = Array.from({ length: 100 }, (_, index) =>
+      uploaded(`v${index}`),
+    );
+    const jobStates = Object.fromEntries(
+      full.map((video) => [video.id, 'active']),
+    );
+    const { service, prisma } = setup(full, jobStates);
+
+    await service.recover(NOW);
+
+    expect(prisma.video.findMany).toHaveBeenCalledTimes(10);
   });
 
   it('enqueues an UPLOADED video that never got a job', async () => {

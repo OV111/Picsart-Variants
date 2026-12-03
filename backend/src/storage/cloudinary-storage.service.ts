@@ -71,6 +71,8 @@ export class CloudinaryStorageService implements StorageService {
     });
 
     if (!response.ok || !response.body) {
+      // An unread body keeps the pooled connection busy until garbage collection.
+      await response.body?.cancel();
       throw new Error(`Downloading ${url} failed with HTTP ${response.status}`);
     }
 
