@@ -187,7 +187,7 @@ export class GenerationService {
     });
   }
 
-  private async markFailed(
+  async markFailed(
     variationId: string,
     jobId: string,
     message: string,
