@@ -7,12 +7,14 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { type Env, validateEnv } from './config/env.schema.js';
 import { HealthModule } from './health/health.module.js';
+import { JobsModule } from './jobs/jobs.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import {
   QUEUE_DB_POOL_MAX,
   QUEUE_DB_SCHEMA,
 } from './processing/processing.constants.js';
 import { ProcessingModule } from './processing/processing.module.js';
+import { ReferencesModule } from './references/references.module.js';
 import { VideosModule } from './videos/videos.module.js';
 
 @Module({
@@ -35,7 +37,9 @@ import { VideosModule } from './videos/videos.module.js';
     ScheduleModule.forRoot(),
     PrismaModule,
     HealthModule,
+    JobsModule,
     ProcessingModule,
+    ReferencesModule,
     VideosModule,
   ],
   controllers: [AppController],

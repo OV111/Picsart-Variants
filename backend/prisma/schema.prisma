@@ -94,7 +94,8 @@ model Job {
   progress           Int                 @default(0)
   transformationType TransformationType?
   prompt             String
-  referenceImageUrls String[]            @default([])
+  // [{ referenceId, url, kind }]: a snapshot, so the job keeps working if a reference is deleted.
+  references         Json                @default("[]")
   error              String?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
@@ -123,4 +124,16 @@ model Variation {
   updatedAt     DateTime        @updatedAt
 
   @@index([jobId])
+}
+
+// An uploaded reference image. Jobs refer to these by id, never by a client-supplied URL.
+model ReferenceImage {
+  id         String   @id @default(cuid())
+  url        String
+  storageKey String
+  width      Int
+  height     Int
+  sizeBytes  Int
+  mimeType   String
+  createdAt  DateTime @default(now())
 }
