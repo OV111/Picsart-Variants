@@ -1,4 +1,5 @@
-Here is a concise product description you can give to your AI coding agent to build your own version of **Higgsfield Genjutsu**.
+Here is a concise product description you can give to your AI coding agent to build your own version of 
+**Higgsfield Genjutsu**.
 
 ## **Product: AI Video Transformation Studio**
 

@@ -4,7 +4,11 @@
   "private": true,
   "description": "Picsart Variants - AI-powered video transformation and creative variation studio",
   "scripts": {
-    "dev:full": "node scripts/dev-full.mjs",
+    "dev:api": "npm --prefix backend run dev",
+    "dev:web": "npm --prefix frontend run dev",
+    "install:all": "npm install --prefix backend --legacy-peer-deps && npm install --prefix frontend",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "test": "npm --prefix backend test",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres"

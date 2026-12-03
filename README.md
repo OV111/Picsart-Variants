@@ -62,14 +62,16 @@ Variants/
 
    Fill in `FAL_KEY` and the `CLOUDINARY_*` values in `backend/.env`.
 
-4. **Run**
+4. **Run** — two terminals
 
    ```bash
-   cd backend && npm run start:dev
-   cd frontend && npm run dev
+   npm run dev:api    # terminal 1 — backend (watch)
+   npm run dev:web    # terminal 2 — frontend (Vite)
    ```
 
    Frontend: http://localhost:5173 · API: http://localhost:3000
+
+   First clone: `npm run install:all`.
 
 ## Documentation
 
@@ -81,12 +83,13 @@ Variants/
 
 ## Status
 
-**Stage 3 — Frontend Shell** complete. Next: AI transformation (fal.ai).
+**Stages 1–2** substantially complete, **Stage 3** (video processing infrastructure)
+in progress. Next: frame extraction + background jobs, then Stage 4 (motion transfer).
 
 Frontend: http://localhost:5173 · API: http://localhost:3000
 
 > The frontend runs in **demo generation mode** (`VITE_MOCK_GENERATION=true`) until the
-> fal.ai jobs API lands in Stage 4. Uploads are real; variations are simulated locally.
+> the AI jobs API lands in Stage 6. Uploads are real; variations are simulated locally.
 
 ## API (so far)
 
