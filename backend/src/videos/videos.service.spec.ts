@@ -1,8 +1,14 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
 import { describe, expect, it, vi } from 'vitest';
+import type { Queue } from 'bullmq';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { StorageService } from '../storage/storage.service.js';
-import type { VideoProbeService } from './video-probe.service.js';
+import type { Env } from '../config/env.schema.js';
+import {
+  UnreadableVideoError,
+  type VideoProbeService,
+} from '../media/video-probe.service.js';
 import { VideosService } from './videos.service.js';
 
 const file = {
@@ -27,9 +33,13 @@ function setup() {
 
   const probe = {
     probe: vi.fn().mockResolvedValue({
-      durationSeconds: 3,
+      hasVideoStream: true,
+      durationSeconds: 5,
       width: 640,
       height: 360,
+      fps: 30,
+      videoCodec: 'h264',
+      hasAudio: true,
       sizeBytes: 23030,
     }),
   };
@@ -42,13 +52,22 @@ function setup() {
     }),
   };
 
+  const queue = { add: vi.fn().mockResolvedValue({ id: 'video_1' }) };
+  const limits: Record<string, number> = {
+    VIDEO_MIN_SECONDS: 4,
+    VIDEO_MAX_SECONDS: 30,
+  };
+  const config = { get: (key: string) => limits[key] };
+
   const service = new VideosService(
     prisma as unknown as PrismaService,
     probe as unknown as VideoProbeService,
     storage as unknown as StorageService,
+    queue as unknown as Queue,
+    config as unknown as ConfigService<Env, true>,
   );
 
-  return { service, prisma, probe, storage };
+  return { service, prisma, probe, storage, queue };
 }
 
 describe('VideosService', () => {
@@ -68,9 +87,13 @@ describe('VideosService', () => {
         cloudinaryPublicId: 'picsart-variants/file_1',
         url: 'https://cdn.example/video.mp4',
         thumbnailUrl: 'https://cdn.example/video.jpg',
-        durationSeconds: 3,
+        durationSeconds: 5,
         width: 640,
         height: 360,
+        fps: 30,
+        videoCodec: 'h264',
+        hasAudio: true,
+        trimStartSeconds: 0,
         sizeBytes: 23030,
         mimeType: 'video/mp4',
       },
@@ -79,6 +102,92 @@ describe('VideosService', () => {
       id: 'video_1',
       url: 'https://cdn.example/video.mp4',
     });
+  });
+
+  it('enqueues processing keyed by the video id only after the row is saved', async () => {
+    const { service, prisma, queue } = setup();
+
+    await service.upload(file);
+
+    expect(queue.add).toHaveBeenCalledWith(
+      'process-video',
+      { videoId: 'video_1' },
+      { jobId: 'video_1' },
+    );
+    expect(prisma.video.create.mock.invocationCallOrder[0]).toBeLessThan(
+      queue.add.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('still returns the saved video when enqueueing fails', async () => {
+    const { service, queue } = setup();
+    queue.add.mockRejectedValue(new Error('queue unavailable'));
+
+    await expect(service.upload(file)).resolves.toMatchObject({
+      id: 'video_1',
+    });
+  });
+
+  it('does not enqueue when storing the file fails', async () => {
+    const { service, storage, queue } = setup();
+    storage.uploadVideo.mockRejectedValue(new Error('cloudinary down'));
+
+    await expect(service.upload(file)).rejects.toThrow('cloudinary down');
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  it('rejects an unreadable file with 400 before storing anything', async () => {
+    const { service, probe, storage } = setup();
+    probe.probe.mockRejectedValue(
+      new UnreadableVideoError(new Error('exit 1')),
+    );
+
+    await expect(service.upload(file)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(storage.uploadVideo).not.toHaveBeenCalled();
+  });
+
+  it('rejects a video outside the duration limits before storing it', async () => {
+    const { service, probe, storage } = setup();
+    probe.probe.mockResolvedValue({
+      ...(await probe.probe()),
+      durationSeconds: 45,
+    });
+
+    await expect(service.upload(file)).rejects.toThrow(
+      'must be between 4 and 30 s',
+    );
+    expect(storage.uploadVideo).not.toHaveBeenCalled();
+  });
+
+  it('stores the chosen trim start with the video', async () => {
+    const { service, prisma } = setup();
+
+    await service.upload(file, 1.5);
+
+    expect(prisma.video.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ trimStartSeconds: 1.5 }),
+    });
+  });
+
+  it('rejects a trim start that leaves too little video, before storing it', async () => {
+    const { service, storage } = setup();
+
+    await expect(service.upload(file, 4)).rejects.toThrow(/leaves 1.0 s/);
+    expect(storage.uploadVideo).not.toHaveBeenCalled();
+  });
+
+  it('rejects a video that is too wide for the model, before storing it', async () => {
+    const { service, probe, storage } = setup();
+    probe.probe.mockResolvedValue({
+      ...(await probe.probe()),
+      width: 1600,
+      height: 400,
+    });
+
+    await expect(service.upload(file)).rejects.toThrow(/too wide/);
+    expect(storage.uploadVideo).not.toHaveBeenCalled();
   });
 
   it('rejects a missing file', async () => {

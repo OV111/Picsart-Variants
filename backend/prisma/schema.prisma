@@ -26,6 +26,19 @@ enum TransformationType {
   OTHER
 }
 
+// A video's lifecycle is the source of truth for processing; the queue only delivers work.
+enum VideoStatus {
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum GenerationMode {
+  MOTION_TRANSFER
+  OBJECT_SWAP
+}
+
 enum VariationStatus {
   PENDING
   PROCESSING
@@ -34,33 +47,57 @@ enum VariationStatus {
 }
 
 model Video {
-  id                 String   @id @default(cuid())
-  originalFilename   String
-  cloudinaryPublicId String
-  url                String
-  thumbnailUrl       String?
-  durationSeconds    Float?
-  width              Int?
-  height             Int?
-  sizeBytes          Int?
-  mimeType           String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id                       String      @id @default(cuid())
+  originalFilename         String
+  cloudinaryPublicId       String
+  url                      String
+  thumbnailUrl             String?
+  durationSeconds          Float?
+  width                    Int?
+  height                   Int?
+  fps                      Float?
+  videoCodec               String?
+  hasAudio                 Boolean?
+  // Where the processed window starts in the original; the user picks it before uploading.
+  trimStartSeconds         Float       @default(0)
+  // The model-ready copy produced by processing; set once status is READY.
+  processedUrl             String?
+  processedDurationSeconds Float?
+  // Stills of the processed video: a poster and evenly spaced samples for analysis and the UI.
+  posterUrl                String?
+  frameUrls                String[]    @default([])
+  sizeBytes                Int?
+  mimeType                 String?
+  status                   VideoStatus @default(UPLOADED)
+  processingAttempts       Int         @default(0)
+  processingError          String?
+  processingStartedAt      DateTime?
+  readyAt                  DateTime?
+  createdAt                DateTime    @default(now())
+  updatedAt                DateTime    @updatedAt
 
   jobs Job[]
+
+  @@index([status, updatedAt])
 }
 
 model Job {
-  id                 String             @id @default(cuid())
+  id                 String              @id @default(cuid())
   videoId            String
-  video              Video              @relation(fields: [videoId], references: [id], onDelete: Cascade)
-  status             JobStatus          @default(QUEUED)
-  transformationType TransformationType
+  video              Video               @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  status             JobStatus           @default(QUEUED)
+  mode               GenerationMode
+  model              String
+  // Settings as the user chose them (resolution, aspect, duration, seed); not every model honours all of them.
+  settings           Json
+  // 0–100, derived from variation states so the frontend can poll a single row.
+  progress           Int                 @default(0)
+  transformationType TransformationType?
   prompt             String
-  referenceImageUrls String[]           @default([])
+  referenceImageUrls String[]            @default([])
   error              String?
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
   startedAt          DateTime?
   completedAt        DateTime?
 
@@ -78,6 +115,8 @@ model Variation {
   url           String?
   thumbnailUrl  String?
   providerJobId String?
+  // When the provider accepted the request; bounds how long a variation may be polled.
+  submittedAt   DateTime?
   error         String?
   metadata      Json?
   createdAt     DateTime        @default(now())

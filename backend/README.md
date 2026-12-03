@@ -7,7 +7,7 @@ storage, and video processing. AI/API keys live here only and never reach the fr
 
 - Node.js 20+ (tested on 22)
 - PostgreSQL (via `docker compose up -d postgres` from the repo root)
-- fal.ai and Cloudinary credentials (needed from Stage 2 onward)
+- fal.ai and Cloudinary credentials (needed from Stage 4 onward)
 
 ## Setup
 
@@ -15,7 +15,7 @@ storage, and video processing. AI/API keys live here only and never reach the fr
 npm install --legacy-peer-deps   # npm 11 arborist bug workaround
 cp .env.example .env             # then fill in FAL_KEY / CLOUDINARY_*
 npm run prisma:migrate           # apply migrations
-npm run start:dev
+npm run dev                      # nodemon: rebuild + restart on change
 ```
 
 API base: `http://localhost:3000/api`
@@ -24,7 +24,9 @@ API base: `http://localhost:3000/api`
 
 | Script | Description |
 |---|---|
-| `npm run start:dev` | Watch-mode dev server |
+| `npm run dev` | Watch-mode dev server (nodemon → `nest build` + `node dist/main.js`) |
+| `npm run dev:nest` | Watch-mode dev server via the Nest CLI |
+| `npm run start:dev` | Alias for `dev:nest` |
 | `npm run build` | Compile to `dist/` |
 | `npm run start:prod` | Run compiled server |
 | `npm test` | Unit tests (Vitest) |

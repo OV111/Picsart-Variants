@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json.schemastore.org/nodemon.json",
+  "watch": ["src"],
+  "ext": "ts,json",
+  "ignore": ["dist", "node_modules", "test"],
+  "delay": "300",
+  "exec": "nest build && node dist/main.js"
+}

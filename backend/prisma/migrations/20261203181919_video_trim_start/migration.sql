@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Video" ADD COLUMN     "trimStartSeconds" DOUBLE PRECISION NOT NULL DEFAULT 0;

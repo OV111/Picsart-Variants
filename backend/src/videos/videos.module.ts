@@ -4,13 +4,16 @@ import {
   MulterModule,
   type MulterModuleOptions,
 } from '@nestjs/platform-express';
+import { MediaModule } from '../media/media.module.js';
+import { ProcessingModule } from '../processing/processing.module.js';
 import { StorageModule } from '../storage/storage.module.js';
-import { VideoProbeService } from './video-probe.service.js';
 import { VideosController } from './videos.controller.js';
 import { VideosService } from './videos.service.js';
 
 @Module({
   imports: [
+    MediaModule,
+    ProcessingModule,
     StorageModule,
     MulterModule.registerAsync({
       inject: [ConfigService],
@@ -44,6 +47,6 @@ import { VideosService } from './videos.service.js';
     }),
   ],
   controllers: [VideosController],
-  providers: [VideosService, VideoProbeService],
+  providers: [VideosService],
 })
 export class VideosModule {}
