@@ -31,6 +31,19 @@ export const envSchema = z
       .default(1),
     GENERATION_PROVIDER: z.enum(['fal', 'mock']).default('mock'),
     FAL_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1_000).default(15_000),
+    // Workers mostly wait on the provider, so many can run at once; downloads are the only heavy part.
+    GENERATION_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(5),
+    GENERATION_POLL_INTERVAL_MS: z.coerce
+      .number()
+      .int()
+      .min(1_000)
+      .default(5_000),
+    // How long one variation may take before we give up and stop paying attention to it.
+    GENERATION_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(60_000)
+      .default(15 * 60_000),
   })
   .superRefine((env, ctx) => {
     // A production deploy that forgot the variable must not quietly serve mock videos.
