@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: variants-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    # Free instances sleep after 15 idle minutes and take about a minute to wake,
+    # which is what someone opening a shared link would see first.
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: GENERATION_PROVIDER
+        value: mock
+      # Neon's direct connection string, not the "-pooler" one: the job queue holds
+      # long-lived connections that PgBouncer breaks.
+      - key: DATABASE_URL
+        sync: false
+      # The Vercel URL, e.g. https://variants.vercel.app (no trailing slash).
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: picsart-variants-demo

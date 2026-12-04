@@ -1,51 +1,48 @@
-# Deployment Plan
+# Deployment
 
-> **Status: decided, not configured yet.** Configs (Dockerfile, `render.yaml`,
-> `vercel.json`, CI) are intentionally deferred until the MVP is built.
+The current deploy is the **demo**: the real app with the mock provider, which returns the
+prepared clips in `demo/` instead of calling fal.ai. Nothing in it costs per generation.
 
-## Target stack
-
-| Piece | Service | Notes |
+| Piece | Service | Config |
 |---|---|---|
-| Frontend | **Vercel** | Static Vite build (`npm run build` → `dist`) |
-| Backend | **Render** | Always-on Node web service (Docker or native Node) |
-| Database | **Neon** | Serverless PostgreSQL, Prisma-friendly |
-| Storage | **Cloudinary** | Already integrated |
-| AI | **fal.ai** | External API, called from the backend only |
+| Frontend | Vercel | root directory `frontend`, Vite preset |
+| Backend | Render (Docker web service) | `render.yaml`, `backend/Dockerfile` |
+| Database | Neon (Postgres; also holds the job queue in schema `bullmq`) | — |
+| Storage | Cloudinary | — |
 
-## Why this shape
+The backend runs FFmpeg and background workers, so it must be an always-on process, not
+serverless. The image bundles `demo/` and runs `prisma migrate deploy` on every start.
 
-- The backend runs **FFmpeg/FFprobe**, accepts video uploads, and runs **long AI jobs**,
-  so it must be an always-on process — not a serverless function.
-- Vercel is a great fit for the static React frontend, not for the backend.
-- Neon gives managed Postgres with a free tier; Prisma works well with it.
-- Cloudinary and fal.ai stay external; no S3 or GPU infrastructure needed for the MVP.
+## First deploy
 
-## Required at deploy time (later)
+1. **Push** the branch with `render.yaml`, `backend/Dockerfile` and `demo/` to GitHub.
+2. **Neon**: create a project and copy the **direct** connection string (the host without
+   `-pooler`). The queue keeps long-lived connections that the pooler breaks.
+3. **Render**: New → Blueprint → pick the repo. It reads `render.yaml` and asks for:
+   - `DATABASE_URL`: the Neon string from step 2
+   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+   - `FRONTEND_ORIGIN`: put `https://example.com` for now, fixed in step 5
 
-1. **Backend Dockerfile** — Node 22. `ffmpeg-static` / `ffprobe-static` are bundled, so
-   no system FFmpeg install is required.
-2. **Prisma** — run `prisma generate` after install and `prisma migrate deploy` on release.
-3. **Env vars (backend)** — `DATABASE_URL`, `FAL_KEY`, `CLOUDINARY_CLOUD_NAME`,
-   `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`,
-   `FRONTEND_ORIGIN`, `PORT`, `MAX_UPLOAD_MB`, `ALLOWED_VIDEO_MIME`.
-4. **Env vars (frontend)** — `VITE_API_BASE_URL` pointing at the Render URL.
-5. **CORS** — `FRONTEND_ORIGIN` set to the Vercel URL.
-6. **Async generation** — in-process queue is acceptable for the MVP on Render; move to
-   Redis + BullMQ when volume requires it.
+   When it is live, `https://<service>.onrender.com/api/health` returns `"status":"ok"`
+   and `/api/demo/scenarios` lists the demo cases.
+4. **Vercel**: Add New → Project → pick the repo, set **Root Directory** to `frontend`,
+   and add `VITE_API_BASE_URL=https://<service>.onrender.com`. Deploy.
+5. **Back on Render**: set `FRONTEND_ORIGIN` to the Vercel URL (no trailing slash). The
+   browser blocks every API call until this matches. Render redeploys on save.
 
-## Rough MVP cost
+Every push to the connected branch redeploys both.
 
-- Vercel: free tier
-- Render: free/starter tier (free instances sleep; use a paid instance for reliable jobs)
-- Neon: free tier
-- Cloudinary: free tier
-- fal.ai: pay-per-use
+## Environment
 
-## Deferred
+`NODE_ENV=production` refuses to start unless `GENERATION_PROVIDER` is set explicitly:
+`mock` for the demo, `fal` (plus `FAL_KEY`) for real generations. `render.yaml` sets
+`mock`. Full list and defaults: `backend/.env.example`.
 
-- Dockerfile
-- `render.yaml` / Render dashboard setup
-- `vercel.json` / Vercel project setup
-- CI/CD workflow
-- Custom domains, monitoring, backups
+## Before switching to fal.ai
+
+The API has no authentication or rate limiting. On the mock that only costs Cloudinary
+storage; on fal.ai anyone with the URL spends real money. Add both first.
+
+## Not set up
+
+CI, error tracking, database backups, custom domain.

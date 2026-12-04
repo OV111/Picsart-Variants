@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+**/*.tsbuildinfo
+.git
+frontend
+docs
+backend/.claude
+backend/.agents
+backend/coverage
