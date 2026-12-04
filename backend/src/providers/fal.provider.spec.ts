@@ -108,6 +108,29 @@ describe('FalProvider', () => {
       ).rejects.toMatchObject({ retryable: true });
     });
 
+    // fal.ai may have accepted (and billed) the request, so a retry could pay twice.
+    it.each([
+      ['a non-JSON body', new Response('<html>Bad gateway</html>')],
+      ['no request id', json(200, {})],
+    ])(
+      'does not retry a successful submit with %s',
+      async (_case, response) => {
+        fetchMock.mockResolvedValueOnce(response);
+
+        const error = await provider
+          .submit({
+            model: MODEL,
+            prompt: 'p',
+            videoUrl: 'u',
+            referenceImageUrls: [],
+          })
+          .catch((caught: unknown) => caught);
+
+        expect(error).toBeInstanceOf(ProviderError);
+        expect(error).toMatchObject({ retryable: false });
+      },
+    );
+
     it('rejects an unknown model without calling fal.ai', async () => {
       await expect(
         provider.submit({
@@ -186,6 +209,30 @@ describe('FalProvider', () => {
       await expect(provider.getStatus(MODEL, 'req-1')).rejects.toMatchObject({
         retryable: true,
       });
+    });
+
+    it('throws a retryable error when the status body is not JSON', async () => {
+      fetchMock.mockResolvedValueOnce(new Response('<html>Bad gateway</html>'));
+
+      const error = await provider
+        .getStatus(MODEL, 'req-1')
+        .catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(ProviderError);
+      expect(error).toMatchObject({ retryable: true });
+    });
+
+    it('throws a retryable error when the result body is not JSON', async () => {
+      fetchMock
+        .mockResolvedValueOnce(json(200, { status: 'COMPLETED' }))
+        .mockResolvedValueOnce(new Response('truncated {"vid'));
+
+      const error = await provider
+        .getStatus(MODEL, 'req-1')
+        .catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(ProviderError);
+      expect(error).toMatchObject({ retryable: true });
     });
 
     it('fails a completed result that carries no video', async () => {

@@ -12,7 +12,7 @@ const QUEUE_BASE_URL = 'https://queue.fal.run';
 const ERROR_BODY_PREVIEW_CHARS = 500;
 
 interface FalSubmitResponse {
-  request_id: string;
+  request_id?: string;
 }
 
 interface FalStatusResponse {
@@ -52,7 +52,12 @@ export class FalProvider implements GenerationProvider {
       throw await toProviderError(response, 'submit');
     }
 
-    const body = (await response.json()) as FalSubmitResponse;
+    // fal.ai may already have queued (and will bill) a request whose answer we cannot read,
+    // so retrying the submit could pay for the same generation twice.
+    const body = await readJson<FalSubmitResponse>(response, 'submit', false);
+    if (typeof body.request_id !== 'string' || !body.request_id) {
+      throw new ProviderError('fal.ai submit returned no request id', false);
+    }
     return body.request_id;
   }
 
@@ -68,7 +73,11 @@ export class FalProvider implements GenerationProvider {
       throw await toProviderError(statusResponse, 'status');
     }
 
-    const status = (await statusResponse.json()) as FalStatusResponse;
+    const status = await readJson<FalStatusResponse>(
+      statusResponse,
+      'status',
+      true,
+    );
     if (status.status === 'IN_QUEUE') return { state: 'queued' };
     if (status.status === 'IN_PROGRESS') return { state: 'running' };
     if (status.error) return { state: 'failed', error: status.error };
@@ -82,7 +91,11 @@ export class FalProvider implements GenerationProvider {
       throw error;
     }
 
-    const result = (await resultResponse.json()) as FalVideoResult;
+    const result = await readJson<FalVideoResult>(
+      resultResponse,
+      'result',
+      true,
+    );
     const videoUrl = result.video?.url;
     if (!videoUrl) {
       return { state: 'failed', error: 'fal.ai returned no video' };
@@ -135,6 +148,24 @@ async function toProviderError(
     `fal.ai ${operation} failed (${response.status}): ${detail}`,
     retryable,
   );
+}
+
+// A 2xx that is not JSON came from something in between (a proxy page, a cut-off body),
+// not from fal.ai's answer about the generation.
+async function readJson<T>(
+  response: Response,
+  operation: string,
+  retryable: boolean,
+): Promise<T> {
+  try {
+    return (await response.json()) as T;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new ProviderError(
+      `fal.ai ${operation} returned an unreadable response: ${reason}`,
+      retryable,
+    );
+  }
 }
 
 async function readErrorDetail(response: Response): Promise<string> {
