@@ -1,10 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { VideoStatus } from '@prisma/client';
 import path from 'node:path';
-import { FrameExtractorService } from '../media/frame-extractor.service.js';
-import { UnprocessableVideoError } from '../media/normalization.js';
+import { FrameExtractorService } from '../media/frames/frame-extractor.service.js';
+import { UnprocessableVideoError } from '../media/normalization/normalization.js';
+import { VideoNormalizerService } from '../media/normalization/video-normalizer.service.js';
 import { withTempDir } from '../media/temp-dir.js';
-import { VideoNormalizerService } from '../media/video-normalizer.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   STORAGE_SERVICE,
@@ -13,7 +13,7 @@ import {
 
 const MAX_ERROR_LENGTH = 1_000;
 
-export interface ProcessingAttempt {
+interface ProcessingAttempt {
   attempt: number;
   maxAttempts: number;
 }
@@ -96,28 +96,28 @@ export class VideoProcessingService {
       const output = path.join(directory, 'processed.mp4');
 
       await this.storage.downloadVideo(video.url, source);
-      const result = await this.normalizer.normalize(
+      const normalized = await this.normalizer.normalize(
         source,
         output,
         video.trimStartSeconds,
       );
       // The normalizer has verified the output is at least 3 s long.
-      const duration = result.durationSeconds ?? 0;
-      const frames = await this.frames.extract(output, duration, directory);
+      const duration = normalized.durationSeconds ?? 0;
+      const extracted = await this.frames.extract(output, duration, directory);
 
       // Fixed keys: a retried job overwrites its own uploads instead of adding new ones.
       const prefix = `processed/${video.id}`;
       const [stored, posterUrl, ...frameUrls] = await Promise.all([
         this.storage.putVideoFile(output, prefix),
-        this.storage.putImageFile(frames.poster, `${prefix}/poster`),
-        ...frames.samples.map((frame, index) =>
+        this.storage.putImageFile(extracted.poster, `${prefix}/poster`),
+        ...extracted.samples.map((frame, index) =>
           this.storage.putImageFile(frame, `${prefix}/frame-${index}`),
         ),
       ]);
 
       return {
         processedUrl: stored.url,
-        processedDurationSeconds: result.durationSeconds,
+        processedDurationSeconds: normalized.durationSeconds,
         posterUrl,
         frameUrls,
       };

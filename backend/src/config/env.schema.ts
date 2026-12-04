@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const optionalSecret = z.string().optional().default('');
+const optionalSecret = z.string().default('');
 
 export const envSchema = z
   .object({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { VideoMetadata } from '../media/video-probe.service.js';
+import type { VideoMetadata } from '../media/probe/video-probe.service.js';
 import { findVideoProblem } from './video-validation.js';
 
 const limits = { minSeconds: 4, maxSeconds: 30 };

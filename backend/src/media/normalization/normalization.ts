@@ -1,4 +1,4 @@
-import type { VideoMetadata } from './video-probe.service.js';
+import type { VideoMetadata } from '../probe/video-probe.service.js';
 
 /**
  * What every processed video must look like. Set by the first generation model,
@@ -116,7 +116,7 @@ export function findOutputProblem(output: VideoMetadata): string | null {
     return `The processed video is ${output.width}×${output.height}; the short side must be at least ${TARGET_FORMAT.shortSide} px.`;
   }
   if ((output.sizeBytes ?? 0) > TARGET_FORMAT.maxBytes) {
-    return 'The processed video is larger than 200 MB.';
+    return `The processed video is larger than ${TARGET_FORMAT.maxBytes / (1024 * 1024)} MB.`;
   }
   return null;
 }

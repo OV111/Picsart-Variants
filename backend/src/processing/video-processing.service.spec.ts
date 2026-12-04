@@ -1,8 +1,8 @@
 import { VideoStatus } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
-import type { FrameExtractorService } from '../media/frame-extractor.service.js';
-import { UnprocessableVideoError } from '../media/normalization.js';
-import type { VideoNormalizerService } from '../media/video-normalizer.service.js';
+import type { FrameExtractorService } from '../media/frames/frame-extractor.service.js';
+import { UnprocessableVideoError } from '../media/normalization/normalization.js';
+import type { VideoNormalizerService } from '../media/normalization/video-normalizer.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { StorageService } from '../storage/storage.service.js';
 import { VideoProcessingService } from './video-processing.service.js';

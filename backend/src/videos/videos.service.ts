@@ -9,6 +9,11 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { Queue } from 'bullmq';
 import type { Env } from '../config/env.schema.js';
+import {
+  UnreadableVideoError,
+  type VideoMetadata,
+  VideoProbeService,
+} from '../media/probe/video-probe.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   PROCESS_VIDEO_JOB,
@@ -19,11 +24,6 @@ import {
   STORAGE_SERVICE,
   type StorageService,
 } from '../storage/storage.service.js';
-import {
-  UnreadableVideoError,
-  type VideoMetadata,
-  VideoProbeService,
-} from '../media/video-probe.service.js';
 import { type DurationLimits, findVideoProblem } from './video-validation.js';
 
 @Injectable()

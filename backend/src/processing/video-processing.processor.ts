@@ -3,7 +3,7 @@ import type { OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { type Job, UnrecoverableError } from 'bullmq';
 import type { Env } from '../config/env.schema.js';
-import { UnprocessableVideoError } from '../media/normalization.js';
+import { UnprocessableVideoError } from '../media/normalization/normalization.js';
 import {
   type ProcessVideoJobData,
   VIDEO_PROCESSING_QUEUE,

@@ -1,13 +1,13 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FfmpegService } from './ffmpeg.service.js';
+import { FfmpegService } from '../ffmpeg/ffmpeg.service.js';
 import {
   FrameExtractorService,
   sampleTimestamps,
 } from './frame-extractor.service.js';
-import { withTempDir } from './temp-dir.js';
-import { VideoProbeService } from './video-probe.service.js';
+import { withTempDir } from '../temp-dir.js';
+import { VideoProbeService } from '../probe/video-probe.service.js';
 
 describe('sampleTimestamps', () => {
   it('takes the centre of each equal slice', () => {

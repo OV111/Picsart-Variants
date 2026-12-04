@@ -8,7 +8,7 @@ import type { Env } from '../config/env.schema.js';
 import {
   UnreadableVideoError,
   type VideoProbeService,
-} from '../media/video-probe.service.js';
+} from '../media/probe/video-probe.service.js';
 import { VideosService } from './videos.service.js';
 
 const file = {

@@ -5,7 +5,7 @@ import {
   planNormalization,
   UnprocessableVideoError,
 } from './normalization.js';
-import type { VideoMetadata } from './video-probe.service.js';
+import type { VideoMetadata } from '../probe/video-probe.service.js';
 
 function metadata(overrides: Partial<VideoMetadata> = {}): VideoMetadata {
   return {

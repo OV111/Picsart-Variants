@@ -1,9 +1,9 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FfmpegService } from './ffmpeg.service.js';
-import { withTempDir } from './temp-dir.js';
+import { FfmpegService } from '../ffmpeg/ffmpeg.service.js';
+import { withTempDir } from '../temp-dir.js';
 import { VideoNormalizerService } from './video-normalizer.service.js';
-import { VideoProbeService } from './video-probe.service.js';
+import { VideoProbeService } from '../probe/video-probe.service.js';
 
 // Runs the real ffmpeg/ffprobe binaries: this is the contract the generation model relies on.
 describe('VideoNormalizerService', () => {

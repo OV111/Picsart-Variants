@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { FfmpegService } from './ffmpeg.service.js';
+import { FfmpegService } from '../ffmpeg/ffmpeg.service.js';
 import {
   findOutputProblem,
   normalizationArgs,
@@ -9,7 +9,7 @@ import {
 import {
   type VideoMetadata,
   VideoProbeService,
-} from './video-probe.service.js';
+} from '../probe/video-probe.service.js';
 
 // A 10 s 720p transcode takes seconds; minutes means FFmpeg is stuck, not slow.
 const NORMALIZE_TIMEOUT_MS = 5 * 60_000;

@@ -28,7 +28,10 @@ export type ReferenceInspection =
  */
 export function inspectReferenceImage(buffer: Buffer): ReferenceInspection {
   if (buffer.length > MAX_REFERENCE_BYTES) {
-    return { ok: false, problem: 'Reference images must be 10 MB or smaller.' };
+    return {
+      ok: false,
+      problem: `Reference images must be ${MAX_REFERENCE_BYTES / (1024 * 1024)} MB or smaller.`,
+    };
   }
 
   let detected: ReturnType<typeof imageSize>;
@@ -38,10 +41,7 @@ export function inspectReferenceImage(buffer: Buffer): ReferenceInspection {
     return { ok: false, problem: 'The file is not a readable image.' };
   }
 
-  const mimeType =
-    detected.type && detected.type in ALLOWED_TYPES
-      ? ALLOWED_TYPES[detected.type as keyof typeof ALLOWED_TYPES]
-      : null;
+  const mimeType = ALLOWED_TYPES[detected.type as keyof typeof ALLOWED_TYPES];
   if (!mimeType) {
     return {
       ok: false,

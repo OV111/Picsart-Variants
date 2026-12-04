@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FfmpegError, FfmpegService } from './ffmpeg.service.js';
-import { withTempDir } from './temp-dir.js';
+import { withTempDir } from '../temp-dir.js';
 
 describe('FfmpegService', () => {
   const ffmpeg = new FfmpegService();

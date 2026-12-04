@@ -4,11 +4,12 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import ffprobeStatic from 'ffprobe-static';
-import { withTempDir } from './temp-dir.js';
+import { withTempDir } from '../temp-dir.js';
 
 const execFileAsync = promisify(execFile);
 
 const PROBE_TIMEOUT_MS = 30_000;
+const MAX_PROBE_OUTPUT_BYTES = 16 * 1024 * 1024;
 
 export interface VideoMetadata {
   hasVideoStream: boolean;
@@ -77,7 +78,7 @@ export class VideoProbeService {
           '-show_streams',
           filePath,
         ],
-        { maxBuffer: 16 * 1024 * 1024, timeout: PROBE_TIMEOUT_MS },
+        { maxBuffer: MAX_PROBE_OUTPUT_BYTES, timeout: PROBE_TIMEOUT_MS },
       );
       return JSON.parse(stdout) as FfprobeResult;
     } catch (error) {

@@ -4,6 +4,7 @@ import {
   MulterModule,
   type MulterModuleOptions,
 } from '@nestjs/platform-express';
+import type { Env } from '../config/env.schema.js';
 import { MediaModule } from '../media/media.module.js';
 import { ProcessingModule } from '../processing/processing.module.js';
 import { StorageModule } from '../storage/storage.module.js';
@@ -17,12 +18,10 @@ import { VideosService } from './videos.service.js';
     StorageModule,
     MulterModule.registerAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService): MulterModuleOptions => {
-        const maxMb = config.get<number>('MAX_UPLOAD_MB') ?? 100;
-        const allowed = (
-          config.get<string>('ALLOWED_VIDEO_MIME') ??
-          'video/mp4,video/quicktime,video/webm'
-        )
+      useFactory: (config: ConfigService<Env, true>): MulterModuleOptions => {
+        const maxMb = config.get('MAX_UPLOAD_MB', { infer: true });
+        const allowed = config
+          .get('ALLOWED_VIDEO_MIME', { infer: true })
           .split(',')
           .map((type) => type.trim())
           .filter(Boolean);

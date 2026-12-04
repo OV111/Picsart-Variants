@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.schema.js';
 import {
@@ -10,6 +9,7 @@ import {
 import { GENERATION_MODELS, isGenerationModelId } from './generation-models.js';
 
 const QUEUE_BASE_URL = 'https://queue.fal.run';
+const ERROR_BODY_PREVIEW_CHARS = 500;
 
 interface FalSubmitResponse {
   request_id: string;
@@ -25,7 +25,6 @@ interface FalVideoResult {
 }
 
 /** Talks to fal.ai's queue REST API: submit returns at once, status is polled. */
-@Injectable()
 export class FalProvider implements GenerationProvider {
   private readonly apiKey: string;
   private readonly timeoutMs: number;
@@ -61,7 +60,8 @@ export class FalProvider implements GenerationProvider {
     modelId: string,
     requestId: string,
   ): Promise<GenerationStatus> {
-    const requestUrl = `${QUEUE_BASE_URL}/${appPath(resolveModel(modelId).endpointId)}/requests/${encodeURIComponent(requestId)}`;
+    const app = appPath(resolveModel(modelId).endpointId);
+    const requestUrl = `${QUEUE_BASE_URL}/${app}/requests/${encodeURIComponent(requestId)}`;
 
     const statusResponse = await this.call(`${requestUrl}/status`);
     if (!statusResponse.ok) {
@@ -146,5 +146,5 @@ async function readErrorDetail(response: Response): Promise<string> {
   } catch {
     // Not JSON; fall through to the raw body.
   }
-  return text.slice(0, 500) || response.statusText;
+  return text.slice(0, ERROR_BODY_PREVIEW_CHARS) || response.statusText;
 }

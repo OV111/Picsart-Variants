@@ -1,8 +1,8 @@
 import {
   planNormalization,
   UnprocessableVideoError,
-} from '../media/normalization.js';
-import type { VideoMetadata } from '../media/video-probe.service.js';
+} from '../media/normalization/normalization.js';
+import type { VideoMetadata } from '../media/probe/video-probe.service.js';
 
 export interface DurationLimits {
   minSeconds: number;

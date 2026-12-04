@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import path from 'node:path';
-import { FfmpegService } from './ffmpeg.service.js';
+import { FfmpegService } from '../ffmpeg/ffmpeg.service.js';
 
-export const SAMPLE_FRAME_COUNT = 8;
+const SAMPLE_FRAME_COUNT = 8;
 const POSTER_SECONDS = 1;
 const FRAME_TIMEOUT_MS = 30_000;
 
@@ -14,8 +14,9 @@ export interface ExtractedFrames {
 /** Centre of each of `count` equal slices, so the first and last frames avoid fades at the edges. */
 export function sampleTimestamps(durationSeconds: number, count: number) {
   const slice = durationSeconds / count;
-  return Array.from({ length: count }, (_, index) =>
-    round((index + 0.5) * slice),
+  return Array.from(
+    { length: count },
+    (_, index) => Math.round((index + 0.5) * slice * 1000) / 1000,
   );
 }
 
@@ -36,11 +37,9 @@ export class FrameExtractorService {
       poster,
     );
 
+    const timestamps = sampleTimestamps(durationSeconds, SAMPLE_FRAME_COUNT);
     const samples: string[] = [];
-    for (const [index, seconds] of sampleTimestamps(
-      durationSeconds,
-      SAMPLE_FRAME_COUNT,
-    ).entries()) {
+    for (const [index, seconds] of timestamps.entries()) {
       const frame = path.join(directory, `frame-${index}.jpg`);
       await this.grab(video, seconds, frame);
       samples.push(frame);
@@ -66,8 +65,4 @@ export class FrameExtractorService {
       { timeoutMs: FRAME_TIMEOUT_MS },
     );
   }
-}
-
-function round(seconds: number): number {
-  return Math.round(seconds * 1000) / 1000;
 }
