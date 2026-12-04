@@ -46,6 +46,8 @@ export interface InspireRequest {
   recent: string[];
   /** Enhance only: which direction to push the prompt. Defaults to "Just enhance". */
   directionId?: string;
+  /** Prompt prepared for this exact source (a demo clip); "Inspire me" returns it as is. */
+  scenarioPrompt?: string | null;
 }
 
 export interface InspireResponse {
@@ -171,6 +173,10 @@ export async function requestPromptIdea(
       action: 'enhance',
       prompt: enhance(request.prompt, request.source, request.directionId),
     };
+  }
+
+  if (request.scenarioPrompt) {
+    return { action: 'inspire', prompt: request.scenarioPrompt };
   }
 
   let idea = newIdea(request.mode, request.source);

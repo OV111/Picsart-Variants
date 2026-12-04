@@ -41,7 +41,7 @@ Users can transform an existing video into a completely different visual reality
 
 Instead of repeatedly filming different scenes, outfits, products, or environments, creators can reuse one video and generate multiple creative variations.
 
-This is the central concept presented on [Higgsfield Genjutsu](https://higgsfield.ai/genjutsu?utm_source=chatgpt.com).&#x20;
+This is the central concept presented on [Higgsfield Genjutsu](https://higgsfield.ai/genjutsu?utm_source=chatgpt.com). 
 
-[image](https://www.google.com/s2/favicons?domain=https://higgsfield.ai\&sz=32)
+[image](https://www.google.com/s2/favicons?domain=https://higgsfield.ai&sz=32)
 

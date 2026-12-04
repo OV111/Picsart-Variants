@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { GenerationMode } from '@prisma/client';
 import path from 'node:path';
 import type { Env } from '../config/env.schema.js';
 import type { StoredJobReference } from '../jobs/job-view.js';
@@ -117,6 +118,7 @@ export class GenerationService {
     }
 
     const input = buildGenerationInput(
+      job.mode,
       job.prompt,
       job.references as unknown as StoredJobReference[],
     );
@@ -125,6 +127,7 @@ export class GenerationService {
       prompt: input.prompt,
       videoUrl,
       referenceImageUrls: input.imageUrls,
+      sourceFilename: job.video.originalFilename,
     });
 
     // `providerJobId: null` keeps the first recorded id if two workers ever race here.
@@ -219,10 +222,11 @@ export class GenerationService {
         submittedAt: true,
         job: {
           select: {
+            mode: true,
             model: true,
             prompt: true,
             references: true,
-            video: { select: { processedUrl: true } },
+            video: { select: { processedUrl: true, originalFilename: true } },
           },
         },
       },
@@ -242,9 +246,10 @@ interface ClaimedVariation {
   providerJobId: string | null;
   submittedAt: Date | null;
   job: {
+    mode: GenerationMode;
     model: string;
     prompt: string;
     references: unknown;
-    video: { processedUrl: string | null };
+    video: { processedUrl: string | null; originalFilename: string };
   };
 }

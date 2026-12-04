@@ -1,3 +1,10 @@
+import type { StudioMode } from '@/lib/types';
+
+export const MODE_LABELS: Record<StudioMode, string> = {
+  motion: 'Motion Transfer',
+  object: 'Object Swap',
+};
+
 /**
  * Generation models the backend actually supports.
  * Mirror of backend/src/providers/generation-models.ts — keep ids and limits in sync.
@@ -12,10 +19,10 @@ export interface ModelOption {
   /** Provider-side cap on reference images per request. */
   maxReferenceImages: number;
   /**
-   * Which output controls the model actually accepts. When false, the output
-   * follows the source clip and the UI hides that control.
+   * Which controls the model actually accepts. When false, the UI hides that control
+   * (resolution/aspect/duration then follow the source clip).
    */
-  controls: { resolution: boolean; aspect: boolean; duration: boolean };
+  controls: { resolution: boolean; aspect: boolean; duration: boolean; seed: boolean };
 }
 
 export const MODELS: ModelOption[] = [
@@ -26,7 +33,8 @@ export const MODELS: ModelOption[] = [
     maxSourceSeconds: 10,
     maxReferenceImages: 4,
     // No resolution/aspect/duration inputs: output matches the source clip.
-    controls: { resolution: false, aspect: false, duration: false },
+    // No seed is sent to the provider either, so a fixed seed would reproduce nothing.
+    controls: { resolution: false, aspect: false, duration: false, seed: false },
   },
 ];
 
@@ -81,15 +89,36 @@ export function randomSeed(): number {
   return Math.floor(Math.random() * MAX_SEED);
 }
 
+/** Tags offered on Characters-box images. The Image box is always 'style'. */
 export const REFERENCE_KINDS = [
   { value: 'character', label: 'Character' },
   { value: 'product', label: 'Product' },
   { value: 'clothing', label: 'Clothing' },
 ] as const;
 
+/** At most one style image (the Image box). It counts toward the model's reference cap. */
+export const MAX_STYLE_IMAGES = 1;
+
 export const MAX_REFERENCE_BYTES = 10 * 1024 * 1024;
 
 export const REFERENCE_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+
+/** Mirrors POST /api/references: each side ≥ 300 px, aspect between 2:5 and 5:2. */
+export const MIN_REFERENCE_SIDE = 300;
+export const MIN_REFERENCE_ASPECT = 0.4;
+export const MAX_REFERENCE_ASPECT = 2.5;
+
+export function referenceImageIssue(size: { width: number; height: number } | null): string | null {
+  if (!size) return 'not a readable image.';
+  if (Math.min(size.width, size.height) < MIN_REFERENCE_SIDE) {
+    return `each side must be at least ${MIN_REFERENCE_SIDE} px (this is ${size.width}×${size.height}).`;
+  }
+  const aspect = size.width / size.height;
+  if (aspect < MIN_REFERENCE_ASPECT || aspect > MAX_REFERENCE_ASPECT) {
+    return 'the aspect ratio must be between 2:5 and 5:2.';
+  }
+  return null;
+}
 
 /* ── Pricing ─────────────────────────────────────────────────────────────
  * fal bills per second of output, so credits scale with length, not runs:
@@ -178,7 +207,7 @@ export function settingsTags(
     model.controls.resolution ? settings.resolution : null,
     model.controls.aspect ? settings.aspect : null,
     model.controls.duration ? settings.duration : null,
-    settings.seed === null ? 'Random seed' : `Seed ${settings.seed}`,
+    model.controls.seed ? (settings.seed === null ? 'Random seed' : `Seed ${settings.seed}`) : null,
   ].filter((tag): tag is string => tag !== null);
 }
 

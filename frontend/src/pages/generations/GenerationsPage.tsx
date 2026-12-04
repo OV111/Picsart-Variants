@@ -1,16 +1,16 @@
-import { ArrowsLeftRight, Grid, Image, Sparkle } from '@/components/icons';
 import { CompareViewer } from '@/components/compare';
-import { useCompareViewer } from '@/hooks/useCompareViewer';
+import { Grid, Image, Sparkle } from '@/components/icons';
+import { VariationTile } from '@/components/results';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { useCompareViewer } from '@/hooks/useCompareViewer';
 import { useComposer } from '@/hooks/useComposer';
 import { navigate } from '@/hooks/useRoute';
 import { formatRelativeTime } from '@/lib/format';
-import { settingsTags } from '@/lib/options';
+import { MODE_LABELS, settingsTags } from '@/lib/options';
+import type { Generation, ReferenceKind } from '@/lib/types';
 import { cn } from 'cn';
 import { PageBody, PageHeader } from '../PageHeader';
-
-const modeLabels = { motion: 'Motion Transfer', object: 'Object Swap' } as const;
 
 export function GenerationsPage() {
   const { generations, moreLikeThis } = useComposer();
@@ -47,7 +47,7 @@ export function GenerationsPage() {
                   <p className="line-clamp-2 text-sm">{generation.prompt}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
                     {[
-                      modeLabels[generation.mode],
+                      MODE_LABELS[generation.mode],
                       ...settingsTags(generation.model, generation.settings),
                     ].map((tag) => (
                       <span key={tag} className="rounded-full bg-black/60 px-2 py-0.5 font-semibold">
@@ -70,51 +70,34 @@ export function GenerationsPage() {
                     className={cn(
                       'mt-0.5',
                       generation.status === 'succeeded' && 'text-white',
+                      generation.status === 'failed' && 'text-destructive',
                     )}
                   >
-                    {generation.status === 'processing'
-                      ? `Generating… ${generation.progress}%`
-                      : `Ready · ${formatRelativeTime(generation.createdAt)}`}
+                    {jobStatusLabel(generation)}
                   </p>
                 </div>
               </div>
 
-              {generation.status === 'processing' && (
+              {(generation.status === 'queued' || generation.status === 'processing') && (
                 <Progress value={generation.progress} className="mt-3" />
+              )}
+
+              {generation.status === 'failed' && generation.error && (
+                <p role="note" className="mt-3 text-xs text-destructive">
+                  {generation.error} Use “More like this” on a variation or generate again to retry.
+                </p>
               )}
 
               <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {generation.variations.map((variation, index) => (
-                  <div
-                    key={variation.id}
-                    className="relative aspect-video overflow-hidden rounded-control bg-black"
-                  >
-                    {variation.status === 'processing' ? (
-                      <div className="shimmer absolute inset-0 bg-hover" />
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => viewer.show(generation, index)}
-                        aria-label={`Compare variation ${index + 1} with the original`}
-                        className="group block h-full w-full"
-                      >
-                        <video
-                          src={variation.url ?? undefined}
-                          muted
-                          loop
-                          playsInline
-                          onMouseEnter={(event) => void event.currentTarget.play().catch(() => {})}
-                          onMouseLeave={(event) => event.currentTarget.pause()}
-                          className="h-full w-full object-cover"
-                        />
-                        <span className="absolute inset-0 grid place-items-center bg-black/40 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
-                          <ArrowsLeftRight className="size-5 text-white" />
-                        </span>
-                      </button>
-                    )}
-                    <span className="pointer-events-none absolute top-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">
-                      V{index + 1}
-                    </span>
+                  <div key={variation.id} className="aspect-video overflow-hidden rounded-control">
+                    <VariationTile
+                      generation={generation}
+                      variation={variation}
+                      index={index}
+                      onOpen={viewer.show}
+                      dense
+                    />
                   </div>
                 ))}
               </div>
@@ -133,10 +116,28 @@ export function GenerationsPage() {
 }
 
 /** ['character', 'product', 'product'] → "1 character · 2 products" */
-function describeKinds(kinds: string[]): string {
-  const counts = new Map<string, number>();
+function describeKinds(kinds: ReferenceKind[]): string {
+  const counts = new Map<ReferenceKind, number>();
   for (const kind of kinds) counts.set(kind, (counts.get(kind) ?? 0) + 1);
   return [...counts]
     .map(([kind, count]) => `${count} ${kind}${count === 1 || kind === 'clothing' ? '' : 's'}`)
     .join(' · ');
+}
+
+function jobStatusLabel(generation: Generation): string {
+  switch (generation.status) {
+    case 'queued':
+      return 'Queued';
+    case 'processing':
+      return `Generating… ${generation.progress}%`;
+    case 'failed':
+      return 'Failed';
+    case 'canceled':
+      return `Stopped · ${formatRelativeTime(generation.createdAt)}`;
+    case 'succeeded': {
+      const failed = generation.variations.filter((variation) => variation.status === 'failed').length;
+      const age = formatRelativeTime(generation.createdAt);
+      return failed > 0 ? `Ready · ${failed} of ${generation.variations.length} failed · ${age}` : `Ready · ${age}`;
+    }
+  }
 }

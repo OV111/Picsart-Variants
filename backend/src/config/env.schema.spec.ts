@@ -27,10 +27,20 @@ describe('validateEnv', () => {
     expect(validateEnv(minimal).GENERATION_PROVIDER).toBe('mock');
   });
 
-  it('refuses the mock generation provider in production', () => {
+  it('refuses to guess the generation provider in production', () => {
     expect(() =>
       validateEnv({ ...minimal, NODE_ENV: 'production', FAL_KEY: 'key' }),
     ).toThrow(/GENERATION_PROVIDER/);
+  });
+
+  it('allows an explicit mock provider in production for a demo deploy', () => {
+    const env = validateEnv({
+      ...minimal,
+      NODE_ENV: 'production',
+      GENERATION_PROVIDER: 'mock',
+    });
+
+    expect(env.GENERATION_PROVIDER).toBe('mock');
   });
 
   it('requires FAL_KEY when the fal provider is selected', () => {

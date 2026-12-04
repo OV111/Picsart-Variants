@@ -37,7 +37,11 @@ export function CreatePage() {
           {hasGenerations ? (
             <>
               <h1 className="mb-6 text-[22px] font-bold">Main</h1>
-              <GenerationGrid generations={composer.generations} onOpen={viewer.show} />
+              <GenerationGrid
+                generations={composer.generations}
+                onOpen={viewer.show}
+                onStop={composer.stopGeneration}
+              />
             </>
           ) : (
             <EmptyState onUseTemplate={composer.applyTemplate} />

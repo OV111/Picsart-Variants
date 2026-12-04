@@ -8,22 +8,37 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 import { useCredits } from '@/hooks/useCredits';
-import { getErrorMessage, getVideo, uploadVideo } from '@/lib/api';
+import {
+  ApiError,
+  cancelJob,
+  createJob,
+  demoScenarioFor,
+  getErrorMessage,
+  getJob,
+  getVideo,
+  isActive,
+  listJobs,
+  toGeneration,
+  uploadReference,
+  uploadVideo,
+} from '@/lib/api';
 import { ENHANCE_DIRECTIONS, requestPromptIdea } from '@/lib/inspire';
-import { createMockGeneration } from '@/lib/mock';
 import {
   DEFAULT_MODEL_ID,
   estimateCost,
   getModel,
   MAX_REFERENCE_BYTES,
   randomSeed,
+  MAX_STYLE_IMAGES,
   REFERENCE_IMAGE_TYPES,
+  referenceImageIssue,
   sourceLengthIssue,
   sourceLengthNotice,
   uploadAspectIssue,
   uploadLengthIssue,
+  VARIATION_COUNTS,
 } from '@/lib/options';
-import { readVideoMeta, type LocalVideoMeta } from '@/lib/video-file';
+import { readImageSize, readVideoMeta, type LocalVideoMeta } from '@/lib/video-file';
 import type { Template } from '@/lib/templates';
 import type {
   ComposerSettings,
@@ -37,8 +52,9 @@ import type {
 import { videoGenerationSeconds } from '@/lib/types';
 
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
-const GENERATION_DELAY = 2200;
 const STATUS_POLL_MS = 2000;
+/** How often running jobs are re-fetched (backend recommends 2–5 s). */
+const JOB_POLL_MS = 2500;
 
 export const DEFAULT_SETTINGS: ComposerSettings = {
   resolution: '1080p',
@@ -67,8 +83,7 @@ function useComposerState() {
   const [isInspiring, setIsInspiring] = useState(false);
 
   const promptRef = useRef<HTMLTextAreaElement>(null);
-  const progressTimer = useRef<number | null>(null);
-  const finishTimer = useRef<number | null>(null);
+  const generationsRef = useRef(generations);
   const referencesRef = useRef(references);
   const inspireAbort = useRef<AbortController | null>(null);
   const typingTimer = useRef<number | null>(null);
@@ -88,6 +103,12 @@ function useComposerState() {
     sourceSeconds: source ? videoGenerationSeconds(source) : null,
   });
   const cost = estimate.credits;
+  const referencesUploading = references.some((reference) => reference.status === 'uploading');
+  const referencesFailed = references.some((reference) => reference.status === 'failed');
+  const referenceIssue = referencesFailed
+    ? 'A reference image failed to upload — retry or remove it.'
+    : null;
+
   // Older records have no status — treat them as ready.
   const sourceStatus = source ? (source.status ?? 'READY') : null;
   const isSourcePreparing = sourceStatus === 'UPLOADED' || sourceStatus === 'PROCESSING';
@@ -134,12 +155,6 @@ function useComposerState() {
 
   useEffect(() => {
     return () => {
-      if (progressTimer.current !== null) {
-        window.clearInterval(progressTimer.current);
-      }
-      if (finishTimer.current !== null) {
-        window.clearTimeout(finishTimer.current);
-      }
       inspireAbort.current?.abort();
       if (typingTimer.current !== null) window.clearInterval(typingTimer.current);
       referencesRef.current.forEach((reference) =>
@@ -219,6 +234,22 @@ function useComposerState() {
     }
   }
 
+  // A demo clip has a fixed number of prepared results; asking for more would show the
+  // same clip twice, so the count follows the clip as soon as it is picked.
+  const sourceFilename = source?.originalFilename;
+  useEffect(() => {
+    if (!sourceFilename) return;
+    let cancelled = false;
+    void demoScenarioFor(sourceFilename).then((scenario) => {
+      if (cancelled || !scenario) return;
+      const variations = Math.min(scenario.resultCount, Math.max(...VARIATION_COUNTS));
+      setSettings((current) => ({ ...current, variations }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [sourceFilename]);
+
   function selectSource(video: Video) {
     setSource(video);
   }
@@ -227,15 +258,28 @@ function useComposerState() {
     setSource(null);
   }
 
-  function addReferences(files: File[]) {
-    const room = maxReferences - references.length;
+  /**
+   * Validate locally, then upload each image right away (in parallel).
+   * kind 'style' (the Image box) keeps one image and replaces the previous one;
+   * otherwise images join the Characters box. All count toward the model's cap.
+   */
+  async function addReferences(files: File[], kind?: ReferenceKind) {
+    const isStyle = kind === 'style';
+    const replacing = isStyle ? references.filter((reference) => reference.kind === 'style') : [];
+    const room = isStyle
+      ? Math.min(MAX_STYLE_IMAGES, maxReferences - (references.length - replacing.length))
+      : maxReferences - references.length;
     if (room <= 0) {
-      toast.error(`${modelOption.label} takes up to ${maxReferences} reference images.`);
+      toast.error(`${modelOption.label} takes up to ${maxReferences} reference images in total.`);
       return;
     }
 
     const accepted: ReferenceImage[] = [];
     for (const file of files) {
+      if (accepted.length >= room) {
+        toast.error(`Only ${maxReferences} reference images fit.`);
+        break;
+      }
       if (!REFERENCE_IMAGE_TYPES.includes(file.type)) {
         toast.error(`${file.name}: use a PNG, JPG or WebP image.`);
         continue;
@@ -244,22 +288,53 @@ function useComposerState() {
         toast.error(`${file.name}: keep images under 10 MB.`);
         continue;
       }
-      if (accepted.length >= room) {
-        toast.error(`Only ${maxReferences} reference images fit.`);
-        break;
+      const issue = referenceImageIssue(await readImageSize(file));
+      if (issue) {
+        toast.error(`${file.name}: ${issue}`);
+        continue;
       }
       accepted.push({
         id: crypto.randomUUID(),
         file,
         previewUrl: URL.createObjectURL(file),
         // Edit mode usually swaps in a product; Create mode usually brings a character.
-        kind: mode === 'object' ? 'product' : 'character',
+        kind: kind ?? (mode === 'object' ? 'product' : 'character'),
+        status: 'uploading',
+        referenceId: null,
+        error: null,
       });
     }
 
-    if (accepted.length) {
-      setReferences((current) => [...current, ...accepted]);
+    if (!accepted.length) return;
+    replacing.forEach((reference) => URL.revokeObjectURL(reference.previewUrl));
+    setReferences((current) => [
+      ...current.filter((reference) => !replacing.some((old) => old.id === reference.id)),
+      ...accepted,
+    ]);
+    accepted.forEach((reference) => void sendReference(reference.id, reference.file));
+  }
+
+  function patchReference(id: string, patch: Partial<ReferenceImage>) {
+    setReferences((current) =>
+      current.map((reference) => (reference.id === id ? { ...reference, ...patch } : reference)),
+    );
+  }
+
+  async function sendReference(id: string, file: File) {
+    patchReference(id, { status: 'uploading', error: null });
+    try {
+      const uploaded = await uploadReference(file);
+      patchReference(id, { status: 'ready', referenceId: uploaded.id });
+    } catch (error) {
+      const message = getErrorMessage(error);
+      patchReference(id, { status: 'failed', error: message });
+      toast.error(`${file.name}: ${message}`);
     }
+  }
+
+  function retryReference(id: string) {
+    const reference = references.find((item) => item.id === id);
+    if (reference) void sendReference(reference.id, reference.file);
   }
 
   function setReferenceKind(id: string, kind: ReferenceKind) {
@@ -316,8 +391,12 @@ function useComposerState() {
     setIsInspiring(true);
 
     try {
+      const scenarioPrompt =
+        !prompt.trim() && source
+          ? ((await demoScenarioFor(source.originalFilename))?.prompt ?? null)
+          : null;
       const result = await requestPromptIdea(
-        { mode, prompt, source, recent: recentIdeas.current, directionId },
+        { mode, prompt, source, recent: recentIdeas.current, directionId, scenarioPrompt },
         controller.signal,
       );
       recentIdeas.current = [result.prompt, ...recentIdeas.current].slice(0, 20);
@@ -346,8 +425,8 @@ function useComposerState() {
     setPrompt(value);
   }
 
-  /** Charge credits and run one (mock) generation. Returns false if it couldn't start. */
-  function startGeneration(input: GenerationInput): boolean {
+  /** Charge credits and queue a real job (POST /api/jobs). Resolves false if it didn't start. */
+  async function startGeneration(input: GenerationInput): Promise<boolean> {
     const price = estimateCost({
       model: getModel(input.model),
       duration: input.settings.duration,
@@ -361,53 +440,123 @@ function useComposerState() {
       return false;
     }
 
+    // Style first: the backend addresses references as @Image1… in payload order.
+    const references = input.references
+      .filter((reference): reference is { referenceId: string; kind: ReferenceKind } =>
+        Boolean(reference.referenceId),
+      )
+      .sort((a, b) => Number(b.kind === 'style') - Number(a.kind === 'style'));
+
     setIsGenerating(true);
-    spend(price);
+    try {
+      const job = await createJob({
+        videoId: input.video.id,
+        mode: input.mode,
+        model: input.model,
+        prompt: input.prompt,
+        settings: input.settings,
+        references,
+      });
+      spend(price);
+      setGenerations((current) => [toGeneration(job, input.video), ...current]);
+      toast.success('Queued — your variations are on the way');
+      return true;
+    } catch (error) {
+      const message =
+        error instanceof ApiError && error.status === 409
+          ? 'Your video isn’t ready yet — wait for it to finish processing.'
+          : getErrorMessage(error);
+      toast.error(message);
+      return false;
+    } finally {
+      setIsGenerating(false);
+    }
+  }
 
-    const generation = createMockGeneration(input);
-    setGenerations((current) => [generation, ...current]);
+  // Keep a ref for the poller so the interval isn't rebuilt on every update.
+  useEffect(() => {
+    generationsRef.current = generations;
+  }, [generations]);
 
-    const startedAt = Date.now();
+  const activeJobIds = generations
+    .filter((generation) => isActive(generation.status))
+    .map((generation) => generation.id)
+    .join(',');
 
-    progressTimer.current = window.setInterval(() => {
-      const progress = Math.min(
-        96,
-        Math.round(((Date.now() - startedAt) / GENERATION_DELAY) * 100),
-      );
+  // Poll running jobs until they finish; announce the outcome once.
+  useEffect(() => {
+    if (!activeJobIds) return;
+    let cancelled = false;
 
-      setGenerations((current) =>
-        current.map((item) =>
-          item.id === generation.id ? { ...item, progress } : item,
-        ),
-      );
-    }, 100);
+    const timer = window.setInterval(async () => {
+      const ids = activeJobIds.split(',');
+      const results = await Promise.allSettled(ids.map((id) => getJob(id)));
+      if (cancelled) return;
 
-    finishTimer.current = window.setTimeout(() => {
-      if (progressTimer.current !== null) {
-        window.clearInterval(progressTimer.current);
+      const updates = new Map<string, Generation>();
+      ids.forEach((id, index) => {
+        const result = results[index];
+        const existing = generationsRef.current.find((generation) => generation.id === id);
+        if (result.status === 'fulfilled' && existing) {
+          updates.set(id, toGeneration(result.value, existing.video));
+        }
+      });
+      if (updates.size === 0) return;
+
+      // Announce finished jobs once — outside the state updater (StrictMode runs updaters twice).
+      for (const [id, next] of updates) {
+        const previous = generationsRef.current.find((generation) => generation.id === id);
+        if (!previous || !isActive(previous.status) || isActive(next.status)) continue;
+        const failed = next.variations.filter((variation) => variation.status === 'failed').length;
+        if (next.status === 'failed') {
+          toast.error(next.error ?? 'Generation failed. Try “More like this” to retry.');
+        } else if (failed > 0) {
+          toast.warning(`Ready — ${failed} of ${next.variations.length} variations failed`);
+        } else {
+          toast.success('Your variations are ready');
+        }
       }
 
       setGenerations((current) =>
-        current.map((item) =>
-          item.id === generation.id
-            ? {
-                ...item,
-                status: 'succeeded' as const,
-                progress: 100,
-                variations: item.variations.map((variation) => ({
-                  ...variation,
-                  status: 'succeeded' as const,
-                })),
-              }
-            : item,
-        ),
+        current.map((generation) => updates.get(generation.id) ?? generation),
       );
-      setIsGenerating(false);
-      toast.success('Your variations are ready');
-    }, GENERATION_DELAY);
+    }, JOB_POLL_MS);
 
-    return true;
-  }
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [activeJobIds]);
+
+  // Load recent jobs from the server so the board survives a reload.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { items } = await listJobs({ limit: 20 });
+        const videos = new Map<string, Video | null>();
+        await Promise.all(
+          [...new Set(items.map((job) => job.videoId))].map(async (videoId) => {
+            videos.set(videoId, await getVideo(videoId).catch(() => null));
+          }),
+        );
+        if (cancelled) return;
+        const loaded = items.flatMap((job) => {
+          const video = videos.get(job.videoId);
+          return video ? [toGeneration(job, video)] : [];
+        });
+        setGenerations((current) => {
+          const known = new Set(current.map((generation) => generation.id));
+          return [...current, ...loaded.filter((generation) => !known.has(generation.id))];
+        });
+      } catch {
+        // Backend offline: the board just starts empty.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function generate() {
     const trimmed = prompt.trim();
@@ -418,29 +567,59 @@ function useComposerState() {
       return;
     }
 
+    if (referencesUploading) {
+      toast('Reference images are still uploading');
+      return;
+    }
+
+    if (referenceIssue) {
+      toast.error(referenceIssue);
+      return;
+    }
+
     if (sourceIssue) {
       toast.error(sourceIssue);
       return;
     }
 
-    startGeneration({ video: source, mode, prompt: trimmed, model, settings, references });
+    void startGeneration({
+      video: source,
+      mode,
+      prompt: trimmed,
+      model,
+      settings,
+      references: references.map(({ referenceId, kind }) => ({ referenceId, kind })),
+    });
+  }
+
+  /** Stops a running generation; variations that already finished stay on the board. */
+  async function stopGeneration(generation: Generation) {
+    try {
+      const job = await cancelJob(generation.id);
+      setGenerations((current) =>
+        current.map((item) => (item.id === job.id ? toGeneration(job, item.video) : item)),
+      );
+      toast('Generation stopped');
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
   }
 
   /** Re-run a result with the same prompt, references and settings, and a fresh seed. */
-  function moreLikeThis(generation: Generation): boolean {
+  async function moreLikeThis(generation: Generation): Promise<boolean> {
     if (isGenerating) {
-      toast('Wait for the current generation to finish');
+      toast('Wait a moment — the last request is still being sent');
       return false;
     }
 
     const nextSettings = { ...generation.settings, seed: randomSeed() };
-    const started = startGeneration({
+    const started = await startGeneration({
       video: generation.video,
       mode: generation.mode,
       prompt: generation.prompt,
       model: generation.model,
       settings: nextSettings,
-      references: generation.referenceKinds.map((kind) => ({ kind })),
+      references: generation.references,
     });
 
     if (started) {
@@ -450,7 +629,6 @@ function useComposerState() {
       setMode(generation.mode);
       setModel(generation.model);
       setSettings(nextSettings);
-      toast.success(`More like this · seed ${nextSettings.seed}`);
     }
     return started;
   }
@@ -482,7 +660,10 @@ function useComposerState() {
     removeSource,
     addReferences,
     removeReference,
+    retryReference,
     setReferenceKind,
+    referencesUploading,
+    referenceIssue,
     setPrompt: editPrompt,
     setMode,
     setModel,
@@ -491,6 +672,7 @@ function useComposerState() {
     inspire,
     generate,
     moreLikeThis,
+    stopGeneration,
   };
 }
 

@@ -114,6 +114,7 @@ export function SettingsPanel({
                 />
               </Field>
 
+              {controls.seed && (
               <Field label="Seed">
                 <div className="flex items-center gap-2">
                   <Chips
@@ -157,6 +158,7 @@ export function SettingsPanel({
                   Fix the seed to reproduce a result with the same prompt.
                 </p>
               </Field>
+              )}
             </div>
 
             <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-border pt-3">
@@ -179,7 +181,7 @@ export function SettingsPanel({
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
       <p className="mb-1.5 text-xs font-medium text-muted-foreground">{label}</p>
@@ -196,7 +198,7 @@ interface ChipsProps {
   onChange: (value: string) => void;
 }
 
-function Chips({ options, hints, value, onChange }: ChipsProps) {
+export function Chips({ options, hints, value, onChange }: ChipsProps) {
   return (
     <div className="flex flex-wrap gap-1">
       {options.map((option, index) => {

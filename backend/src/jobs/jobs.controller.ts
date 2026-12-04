@@ -36,4 +36,10 @@ export class JobsController {
   findOne(@Param('id', { schema: z.cuid() }) id: string) {
     return this.jobsService.findOne(id);
   }
+
+  @Post(':id/cancel')
+  @HttpCode(HttpStatus.OK)
+  cancel(@Param('id', { schema: z.cuid() }) id: string) {
+    return this.jobsService.cancel(id);
+  }
 }

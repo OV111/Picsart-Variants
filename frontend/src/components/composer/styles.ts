@@ -1,12 +1,18 @@
 /**
- * Shared composer control styles — the "Inspire me" look everywhere in the island:
- * no fill or border at rest, #E0E0E0 text; on hover a white 4% tint and white text (200ms).
+ * Shared composer control styles, built on the "Inspire me" hover tint:
+ * white 4% fill at rest, #E0E0E0 text; on hover / open a white 8% fill and white text (200ms).
  */
 export const ghostHover =
-  'transition-colors duration-200 hover:bg-white/[0.04] hover:text-white data-[popup-open]:bg-white/[0.04] data-[popup-open]:text-white';
+  'bg-white/[0.04] transition-colors duration-200 hover:bg-white/[0.08] hover:text-white data-[popup-open]:bg-white/[0.08] data-[popup-open]:text-white';
+
+/** 40px controls use 12px corners, matching the mode bar. */
+export const controlRadius = 'rounded-[12px]';
+
+/** Island control labels (mode tabs, pickers, Inspire me): 12px / 500 / 16px line height. Not Generate. */
+export const controlText = 'text-xs leading-4 font-medium tracking-normal';
 
 /** 40px picker (model, settings). */
-export const pickerClass = `flex h-10 items-center gap-2 rounded-control px-2.5 text-sm font-semibold text-inspire ${ghostHover}`;
+export const pickerClass = `flex h-10 items-center gap-2 ${controlRadius} px-2.5 ${controlText} text-inspire ${ghostHover}`;
 
 /** 48×48 input tile (Video / Image): faint outline so it still reads as a drop target. */
 export const tileClass = `group/tile relative flex size-12 shrink-0 flex-col items-center justify-end overflow-hidden rounded-control border border-white/10 pb-2 text-inspire ${ghostHover}`;

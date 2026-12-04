@@ -7,13 +7,14 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { type Prisma, VideoStatus } from '@prisma/client';
+import { type GenerationMode, type Prisma, VideoStatus } from '@prisma/client';
 import type { Queue } from 'bullmq';
 import {
   GENERATE_VARIATION_JOB,
   GENERATION_QUEUE,
   type GenerateVariationJobData,
 } from '../generation/generation.constants.js';
+import { JobStatusService } from '../generation/job-status.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { GENERATION_MODELS } from '../providers/generation-models.js';
 import {
@@ -32,23 +33,23 @@ const WITH_VARIATIONS = {
   variations: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
 } satisfies Prisma.JobInclude;
 
+const MODES = {
+  motion: 'MOTION_TRANSFER',
+  object: 'OBJECT_SWAP',
+} as const satisfies Record<CreateJobBody['mode'], GenerationMode>;
+
 @Injectable()
 export class JobsService {
   private readonly logger = new Logger(JobsService.name);
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly jobStatus: JobStatusService,
     @InjectQueue(GENERATION_QUEUE)
     private readonly queue: Queue<GenerateVariationJobData>,
   ) {}
 
   async create(input: CreateJobBody): Promise<JobView> {
-    if (input.mode !== 'motion') {
-      throw new BadRequestException(
-        'Object Swap is not available yet. Use Motion Transfer.',
-      );
-    }
-
     const maxReferences = GENERATION_MODELS[input.model].maxReferenceImages;
     if (input.references.length > maxReferences) {
       throw new BadRequestException(
@@ -62,7 +63,7 @@ export class JobsService {
     const job = await this.prisma.job.create({
       data: {
         videoId: input.videoId,
-        mode: 'MOTION_TRANSFER',
+        mode: MODES[input.mode],
         model: input.model,
         prompt: input.prompt,
         settings: input.settings,
@@ -89,6 +90,25 @@ export class JobsService {
     }
 
     return toJobView(job);
+  }
+
+  /**
+   * Stops what has not finished yet and keeps what has. The worker only ever moves
+   * pending or processing variations, so a canceled one is skipped from then on, and a
+   * result that lands after the cancel is not recorded. Canceling twice, or a finished
+   * job, changes nothing.
+   */
+  async cancel(id: string): Promise<JobView> {
+    const { count } = await this.prisma.variation.updateMany({
+      where: { jobId: id, status: { in: ['PENDING', 'PROCESSING'] } },
+      data: { status: 'CANCELED' },
+    });
+
+    if (count > 0) {
+      await this.jobStatus.refresh(id);
+    }
+
+    return this.findOne(id);
   }
 
   async list({ limit, cursor }: ListJobsQuery) {

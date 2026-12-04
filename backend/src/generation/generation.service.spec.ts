@@ -22,13 +22,17 @@ function claimed(overrides: Record<string, unknown> = {}) {
     providerJobId: null,
     submittedAt: null,
     job: {
+      mode: 'MOTION_TRANSFER',
       model: 'kling-o1-edit',
       prompt: 'make it snow',
       references: [
         { referenceId: 'r1', kind: 'character', url: 'https://cdn/char.png' },
         { referenceId: 'r2', kind: 'style', url: 'https://cdn/style.png' },
       ],
-      video: { processedUrl: 'https://cdn/processed.mp4' },
+      video: {
+        processedUrl: 'https://cdn/processed.mp4',
+        originalFilename: 'dancer.mp4',
+      },
     },
     ...overrides,
   };
@@ -78,6 +82,7 @@ describe('GenerationService', () => {
         'make it snow Match the visual style of @Image1. @Image2 is a character to feature.',
       videoUrl: 'https://cdn/processed.mp4',
       referenceImageUrls: ['https://cdn/style.png', 'https://cdn/char.png'],
+      sourceFilename: 'dancer.mp4',
     });
     const recordRequestId = prisma.variation.updateMany.mock.calls.find(
       ([args]) => args.data.providerJobId,
@@ -86,6 +91,20 @@ describe('GenerationService', () => {
       where: { id: 'var_1', providerJobId: null },
       data: { providerJobId: 'req-1' },
     });
+  });
+
+  it('tells the model to keep the rest of the scene when the job is an object swap', async () => {
+    prisma.variation.findUnique.mockResolvedValue(
+      claimed({
+        job: { ...claimed().job, mode: 'OBJECT_SWAP', references: [] },
+      }),
+    );
+
+    await service.process('var_1', FIRST_ATTEMPT);
+
+    expect(provider.submit.mock.calls[0][0].prompt).toMatch(
+      /^make it snow Replace only what is described\./,
+    );
   });
 
   it('never submits a variation twice: one that already has a request id is only polled', async () => {
@@ -164,7 +183,10 @@ describe('GenerationService', () => {
   it('fails a variation whose source video lost its processed copy, without calling the provider', async () => {
     prisma.variation.findUnique.mockResolvedValue(
       claimed({
-        job: { ...claimed().job, video: { processedUrl: null } },
+        job: {
+          ...claimed().job,
+          video: { processedUrl: null, originalFilename: 'dancer.mp4' },
+        },
       }),
     );
 

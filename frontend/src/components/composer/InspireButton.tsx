@@ -2,6 +2,7 @@ import { Popover } from '@base-ui/react/popover';
 import { ChevronDown, Spinner, Wand } from '@/components/icons';
 import { ENHANCE_DIRECTIONS } from '@/lib/inspire';
 import { cn } from 'cn';
+import { controlText, ghostHover } from './styles';
 
 interface InspireButtonProps {
   hasPrompt: boolean;
@@ -10,8 +11,7 @@ interface InspireButtonProps {
   onInspire: (directionId?: string) => void;
 }
 
-const buttonClass =
-  'ml-auto flex h-10 shrink-0 items-center gap-2 rounded-control p-2.5 text-sm font-semibold text-inspire transition-colors duration-200 hover:bg-white/[0.04] hover:text-white disabled:opacity-40 data-[popup-open]:bg-white/[0.04] data-[popup-open]:text-white';
+const buttonClass = `ml-auto flex h-10 shrink-0 items-center gap-2 rounded-[12px] p-2.5 ${controlText} text-inspire disabled:opacity-40 ${ghostHover}`;
 
 /**
  * Empty prompt → "Inspire me" writes a fresh idea.

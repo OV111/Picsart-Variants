@@ -47,6 +47,18 @@ describe('summarizeJob', () => {
     });
   });
 
+  it('is canceled, not failed, when the user stopped it before anything succeeded', () => {
+    expect(summarizeJob(of('CANCELED', 'FAILED', 'CANCELED'))).toEqual({
+      status: 'CANCELED',
+      progress: 100,
+      error: null,
+    });
+  });
+
+  it('keeps the results that finished before the user stopped the job', () => {
+    expect(summarizeJob(of('SUCCEEDED', 'CANCELED')).status).toBe('SUCCEEDED');
+  });
+
   it('treats a job with no variations as not started', () => {
     expect(summarizeJob([]).status).toBe('QUEUED');
   });

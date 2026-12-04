@@ -22,12 +22,13 @@ import { cn } from 'cn';
 
 interface UserMenuProps {
   collapsed: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 /** Account menu: opens from the user row at the bottom of the sidebar. */
-export function UserMenu({ collapsed }: UserMenuProps) {
+export function UserMenu({ collapsed, onOpenChange }: UserMenuProps) {
   return (
-    <Popover.Root>
+    <Popover.Root onOpenChange={onOpenChange}>
       <Popover.Trigger
         aria-label="Account menu"
         title={collapsed ? 'Account' : undefined}

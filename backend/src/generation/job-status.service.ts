@@ -26,7 +26,9 @@ export class JobStatusService {
 
       const summary = summarizeJob(job.variations);
       const finished =
-        summary.status === 'SUCCEEDED' || summary.status === 'FAILED';
+        summary.status === 'SUCCEEDED' ||
+        summary.status === 'FAILED' ||
+        summary.status === 'CANCELED';
 
       await tx.job.update({
         where: { id: jobId },

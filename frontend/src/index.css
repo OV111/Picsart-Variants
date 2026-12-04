@@ -142,9 +142,9 @@
 
 :root {
     color-scheme: dark;
-    /* Modern resize cursors: dark rounded pill + chevrons (fallback: system cursor). */
-    --cursor-resize-y: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Crect x='7.75' y='1.75' width='8.5' height='20.5' rx='4.25' fill='%23141416' stroke='white' stroke-width='1.5'/%3E%3Cpath d='M9.75 8.25 12 6l2.25 2.25M9.75 15.75 12 18l2.25-2.25' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, ns-resize;
-    --cursor-resize-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Crect x='1.75' y='7.75' width='20.5' height='8.5' rx='4.25' fill='%23141416' stroke='white' stroke-width='1.5'/%3E%3Cpath d='M8.25 9.75 6 12l2.25 2.25M15.75 9.75 18 12l-2.25 2.25' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, ew-resize;
+    /* Native system resize cursors. */
+    --cursor-resize-y: ns-resize;
+    --cursor-resize-x: ew-resize;
     /* Measured from Picsart: grayscale surfaces + one lavender accent. */
     --background: #121212;
     --foreground: #ffffff;

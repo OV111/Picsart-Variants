@@ -19,7 +19,7 @@ interface CompareViewerProps {
   /** Which variation to open on. */
   initialIndex: number;
   onClose: () => void;
-  onMoreLikeThis: (generation: Generation) => boolean;
+  onMoreLikeThis: (generation: Generation) => boolean | Promise<boolean>;
 }
 
 const KEY_STEP = 5;
@@ -314,7 +314,9 @@ function ViewerBody({
             <button
               type="button"
               onClick={() => {
-                if (onMoreLikeThis(generation)) onClose();
+                void Promise.resolve(onMoreLikeThis(generation)).then((started) => {
+                  if (started) onClose();
+                });
               }}
               title="Same prompt, references and settings — new seed"
               className="flex h-10 items-center gap-2 rounded-control border border-border bg-black px-3 text-sm font-semibold text-muted-foreground transition-colors duration-200 hover:text-white"

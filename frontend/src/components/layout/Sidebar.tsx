@@ -22,6 +22,8 @@ export function Sidebar() {
   const sidebar = useSidebarResize();
   const { collapsed, compact } = sidebar;
   const [foldersOpen, setFoldersOpen] = useState(true);
+  // The account menu shows the same credits in detail, so the card steps aside while it is open.
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const { remaining, usedPercent } = useCredits();
   const route = useRoute();
 
@@ -188,7 +190,7 @@ export function Sidebar() {
           />
         ) : (
           <>
-            <div className="rounded-card bg-card p-4">
+            <div hidden={accountMenuOpen} className="rounded-card bg-card p-4">
               <p className="text-base font-semibold">Available credits</p>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-hover">
                 <div
@@ -220,7 +222,7 @@ export function Sidebar() {
           </>
         )}
 
-        <UserMenu collapsed={collapsed} />
+        <UserMenu collapsed={collapsed} onOpenChange={setAccountMenuOpen} />
       </div>
     </aside>
   );

@@ -6,6 +6,7 @@ import { createPostgresBackend } from 'bullmq';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { type Env, validateEnv } from './config/env.schema.js';
+import { DemoModule } from './demo/demo.module.js';
 import { HealthModule } from './health/health.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -36,6 +37,7 @@ import { VideosModule } from './videos/videos.module.js';
     }),
     ScheduleModule.forRoot(),
     PrismaModule,
+    DemoModule,
     HealthModule,
     JobsModule,
     ProcessingModule,

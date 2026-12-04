@@ -88,7 +88,7 @@ export function SourceSlot({
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
-        className={cn(tileClass, dragging && 'border-white bg-white/[0.04] text-white')}
+        className={cn(tileClass, dragging && 'border-white bg-white/[0.08] text-white')}
       >
         {isUploading ? (
           <>

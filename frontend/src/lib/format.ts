@@ -43,21 +43,7 @@ export function formatRelativeTime(iso: string): string {
   return new Date(iso).toLocaleDateString();
 }
 
-/** 1920×1080 → "1080p", 3840×2160 → "4K", based on the short side. */
-export function resolutionLabel(
-  width: number | null | undefined,
-  height: number | null | undefined,
-): string | null {
-  if (!width || !height) return null;
-  const short = Math.min(width, height);
-  if (short >= 2160) return '4K';
-  if (short >= 1440) return '1440p';
-  if (short >= 1080) return '1080p';
-  if (short >= 720) return '720p';
-  return `${short}p`;
-}
-
-/** 1920×1080 → "16:9"; snaps to common ratios within 3%, else the reduced fraction. */
+/** 1920×1080 → "16:9"; snaps to common ratios within 3%, else a decimal ratio like "1.89:1". */
 export function aspectLabel(
   width: number | null | undefined,
   height: number | null | undefined,
@@ -75,7 +61,7 @@ export function aspectLabel(
   ];
   const match = common.find(([, value]) => Math.abs(ratio - value) / value < 0.03);
   if (match) return match[0];
-  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
-  const divisor = gcd(width, height);
-  return `${width / divisor}:${height / divisor}`;
+  // A reduced fraction of odd sizes reads as noise (848×448 → "53:28").
+  const decimal = (value: number) => String(Number(value.toFixed(2)));
+  return ratio >= 1 ? `${decimal(ratio)}:1` : `1:${decimal(1 / ratio)}`;
 }

@@ -8,6 +8,10 @@
 export type { Icon as AppIcon, IconWeight } from '@phosphor-icons/react';
 export {
   ArrowClockwiseIcon as Refresh,
+  StopIcon as Stop,
+  WarningCircleIcon as Warning,
+  PaletteIcon as Palette,
+  UsersThreeIcon as Characters,
   ScissorsIcon as Scissors,
   CubeIcon as Model,
   LockSimpleIcon as Lock,

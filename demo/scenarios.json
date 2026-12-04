@@ -1,0 +1,20 @@
+{
+  "scenarios": [
+    {
+      "id": "motion-shed",
+      "feature": "Motion transfer",
+      "prompt": "Move him from the backyard shed to a private jet on the airfield. Keep his movement, timing and camera exactly the same.",
+      "source": "motion-shed.mp4",
+      "aliases": ["2832029895980289073.mp4", "2832029895980289073 (2).mp4"],
+      "results": ["motion-shed-jet.mp4"]
+    },
+    {
+      "id": "swap-car",
+      "feature": "Object swap",
+      "prompt": "Replace the silver hatchback with a red Ferrari sports car.",
+      "source": "swap-car.mp4",
+      "aliases": ["-4256291994196416191.mp4"],
+      "results": ["swap-car-ferrari.mp4"]
+    }
+  ]
+}

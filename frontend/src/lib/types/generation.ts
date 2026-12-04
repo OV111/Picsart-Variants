@@ -2,17 +2,23 @@ import type { Video } from './video';
 
 export type StudioMode = 'motion' | 'object';
 
-export type GenerationStatus = 'processing' | 'succeeded' | 'failed';
+/** UI status: queued (waiting for a worker) → processing → succeeded | failed | canceled (stopped by the user). */
+export type GenerationStatus = 'queued' | 'processing' | 'succeeded' | 'failed' | 'canceled';
 
 export interface Variation {
   id: string;
   status: GenerationStatus;
   url: string | null;
   thumbnailUrl: string | null;
+  error?: string | null;
 }
 
 /** What a reference image shows — tells the model how to use it. */
-export type ReferenceKind = 'character' | 'product' | 'clothing';
+/** 'style' = the Image box (look/vibe); the rest = the Characters box. */
+export type ReferenceKind = 'character' | 'product' | 'clothing' | 'style';
+
+/** Kinds the Characters box offers. */
+export type ElementKind = Exclude<ReferenceKind, 'style'>;
 
 export interface Generation {
   id: string;
@@ -26,9 +32,12 @@ export interface Generation {
   settings: ComposerSettings;
   referenceCount: number;
   referenceKinds: ReferenceKind[];
+  /** Sent with the job; reused by "More like this". */
+  references: { referenceId: string | null; kind: ReferenceKind }[];
   status: GenerationStatus;
   progress: number;
   variations: Variation[];
+  error?: string | null;
   createdAt: string;
 }
 
@@ -43,11 +52,18 @@ export interface ComposerSettings {
 }
 
 /** A reference image picked locally. Uploaded to storage once the AI jobs API exists. */
+export type ReferenceUploadStatus = 'uploading' | 'ready' | 'failed';
+
 export interface ReferenceImage {
+  /** Local id (tile key). */
   id: string;
   file: File;
   previewUrl: string;
   kind: ReferenceKind;
+  status: ReferenceUploadStatus;
+  /** Backend id from POST /api/references — what the job payload sends. */
+  referenceId: string | null;
+  error: string | null;
 }
 
 export interface GenerationInput {
@@ -56,6 +72,6 @@ export interface GenerationInput {
   prompt: string;
   model: string;
   settings: ComposerSettings;
-  /** Only the kinds travel with a generation; files are uploaded per job (Stage 4). */
-  references: Pick<ReferenceImage, 'kind'>[];
+  /** Job payload shape: `{ referenceId, kind }` (the server resolves the URL). */
+  references: { referenceId: string | null; kind: ReferenceKind }[];
 }

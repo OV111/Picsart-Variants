@@ -28,6 +28,6 @@ import { JobStatusService } from './job-status.service.js';
     GenerationService,
     JobStatusService,
   ],
-  exports: [BullModule],
+  exports: [BullModule, JobStatusService],
 })
 export class GenerationModule {}

@@ -1,3 +1,4 @@
+import type { GenerationMode } from '@prisma/client';
 import type { StoredJobReference } from '../jobs/job-view.js';
 
 type ReferenceKind = StoredJobReference['kind'];
@@ -18,12 +19,17 @@ const INSTRUCTIONS: Record<ReferenceKind, (slot: string) => string> = {
   clothing: (slot) => `Dress the subject in the clothing shown in ${slot}.`,
 };
 
+// The edit model is prompt-only (no masks), so "change only this" has to be said in words.
+const OBJECT_SWAP_GUARD =
+  'Replace only what is described. Keep every other element of the scene, the camera and the motion exactly as in the original video.';
+
 export interface GenerationInput {
   prompt: string;
   imageUrls: string[];
 }
 
 export function buildGenerationInput(
+  mode: GenerationMode,
   prompt: string,
   references: StoredJobReference[],
 ): GenerationInput {
@@ -35,7 +41,11 @@ export function buildGenerationInput(
   );
 
   return {
-    prompt: [prompt.trim(), ...instructions].join(' '),
+    prompt: [
+      prompt.trim(),
+      ...instructions,
+      ...(mode === 'OBJECT_SWAP' ? [OBJECT_SWAP_GUARD] : []),
+    ].join(' '),
     imageUrls: ordered.map((reference) => reference.url),
   };
 }

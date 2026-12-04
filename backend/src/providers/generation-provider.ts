@@ -5,6 +5,8 @@ export interface GenerationRequest {
   prompt: string;
   videoUrl: string;
   referenceImageUrls: string[];
+  /** The name the user uploaded; only the mock reads it, to find a prepared demo result. */
+  sourceFilename: string;
 }
 
 export type GenerationStatus =

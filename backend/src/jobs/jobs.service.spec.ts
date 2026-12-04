@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import type { Queue } from 'bullmq';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { JobStatusService } from '../generation/job-status.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { createJobSchema, listJobsSchema } from './jobs.schema.js';
 import type { CreateJobBody } from './jobs.schema.js';
@@ -79,6 +80,7 @@ describe('JobsService', () => {
   const prisma = {
     video: { findUnique: vi.fn() },
     referenceImage: { findMany: vi.fn() },
+    variation: { updateMany: vi.fn() },
     job: {
       create: vi.fn(),
       update: vi.fn(),
@@ -87,6 +89,7 @@ describe('JobsService', () => {
     },
   };
   const addBulk = vi.fn();
+  const jobStatus = { refresh: vi.fn() };
   let service: JobsService;
 
   beforeEach(() => {
@@ -99,6 +102,7 @@ describe('JobsService', () => {
     addBulk.mockResolvedValue([]);
     service = new JobsService(
       prisma as unknown as PrismaService,
+      jobStatus as unknown as JobStatusService,
       { addBulk } as unknown as Queue,
     );
   });
@@ -183,10 +187,17 @@ describe('JobsService', () => {
       expect(addBulk).not.toHaveBeenCalled();
     });
 
-    it('rejects Object Swap until that engine exists', async () => {
-      await expect(
-        service.create({ ...baseBody, mode: 'object' }),
-      ).rejects.toThrow(/Object Swap is not available/);
+    it.each([
+      ['motion', 'MOTION_TRANSFER'],
+      ['object', 'OBJECT_SWAP'],
+    ] as const)('stores a %s request as %s', async (mode, stored) => {
+      await service.create({ ...baseBody, mode });
+
+      expect(prisma.job.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ mode: stored }),
+        }),
+      );
     });
 
     it('rejects a reference id that does not exist', async () => {
@@ -277,6 +288,40 @@ describe('JobsService', () => {
         cursor: { id: 'job_9' },
         skip: 1,
       });
+    });
+  });
+  describe('cancel', () => {
+    it('stops only unfinished variations and recomputes the job status', async () => {
+      prisma.variation.updateMany.mockResolvedValue({ count: 2 });
+      prisma.job.findUnique.mockResolvedValue(stored({ status: 'CANCELED' }));
+
+      const view = await service.cancel('job_1');
+
+      expect(prisma.variation.updateMany).toHaveBeenCalledWith({
+        where: { jobId: 'job_1', status: { in: ['PENDING', 'PROCESSING'] } },
+        data: { status: 'CANCELED' },
+      });
+      expect(jobStatus.refresh).toHaveBeenCalledWith('job_1');
+      expect(view.status).toBe('CANCELED');
+    });
+
+    it('leaves a finished job as it is, so a double click is harmless', async () => {
+      prisma.variation.updateMany.mockResolvedValue({ count: 0 });
+      prisma.job.findUnique.mockResolvedValue(stored({ status: 'SUCCEEDED' }));
+
+      const view = await service.cancel('job_1');
+
+      expect(jobStatus.refresh).not.toHaveBeenCalled();
+      expect(view.status).toBe('SUCCEEDED');
+    });
+
+    it('reports an unknown job as not found', async () => {
+      prisma.variation.updateMany.mockResolvedValue({ count: 0 });
+      prisma.job.findUnique.mockResolvedValue(null);
+
+      await expect(service.cancel('job_missing')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 });

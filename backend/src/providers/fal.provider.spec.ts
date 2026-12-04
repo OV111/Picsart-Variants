@@ -44,6 +44,7 @@ describe('FalProvider', () => {
         prompt: 'make it snow',
         videoUrl: 'https://cdn.example/video.mp4',
         referenceImageUrls: ['https://cdn.example/ref.png'],
+        sourceFilename: 'clip.mp4',
       });
 
       expect(requestId).toBe('req-1');
@@ -72,6 +73,7 @@ describe('FalProvider', () => {
           prompt: 'p',
           videoUrl: 'u',
           referenceImageUrls: [],
+          sourceFilename: 'clip.mp4',
         })
         .catch((caught: unknown) => caught);
 
@@ -89,6 +91,7 @@ describe('FalProvider', () => {
           prompt: 'p',
           videoUrl: 'u',
           referenceImageUrls: [],
+          sourceFilename: 'clip.mp4',
         }),
       ).rejects.toMatchObject({ retryable: true });
     });
@@ -104,6 +107,7 @@ describe('FalProvider', () => {
           prompt: 'p',
           videoUrl: 'u',
           referenceImageUrls: [],
+          sourceFilename: 'clip.mp4',
         }),
       ).rejects.toMatchObject({ retryable: true });
     });
@@ -123,6 +127,7 @@ describe('FalProvider', () => {
             prompt: 'p',
             videoUrl: 'u',
             referenceImageUrls: [],
+            sourceFilename: 'clip.mp4',
           })
           .catch((caught: unknown) => caught);
 
@@ -138,6 +143,7 @@ describe('FalProvider', () => {
           prompt: 'p',
           videoUrl: 'u',
           referenceImageUrls: [],
+          sourceFilename: 'clip.mp4',
         }),
       ).rejects.toMatchObject({ retryable: false });
       expect(fetchMock).not.toHaveBeenCalled();

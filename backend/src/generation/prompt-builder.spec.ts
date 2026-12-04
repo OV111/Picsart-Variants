@@ -12,14 +12,16 @@ const ref = (
 
 describe('buildGenerationInput', () => {
   it('returns the prompt untouched when there are no references', () => {
-    expect(buildGenerationInput('  make it snow  ', [])).toEqual({
+    expect(
+      buildGenerationInput('MOTION_TRANSFER', '  make it snow  ', []),
+    ).toEqual({
       prompt: 'make it snow',
       imageUrls: [],
     });
   });
 
   it('numbers each image by its position in the order it is sent', () => {
-    const input = buildGenerationInput('make it snow', [
+    const input = buildGenerationInput('MOTION_TRANSFER', 'make it snow', [
       ref('clothing', 'coat'),
       ref('product', 'mug'),
       ref('style', 'noir'),
@@ -39,7 +41,7 @@ describe('buildGenerationInput', () => {
   });
 
   it('keeps the user order within the same kind', () => {
-    const input = buildGenerationInput('p', [
+    const input = buildGenerationInput('MOTION_TRANSFER', 'p', [
       ref('character', 'first'),
       ref('character', 'second'),
     ]);
@@ -48,5 +50,22 @@ describe('buildGenerationInput', () => {
       'https://cdn/first.png',
       'https://cdn/second.png',
     ]);
+  });
+
+  it('adds the keep-everything-else guard after the references for an object swap', () => {
+    const input = buildGenerationInput('OBJECT_SWAP', 'swap the mug', [
+      ref('product', 'bottle'),
+    ]);
+
+    expect(input.prompt).toBe(
+      'swap the mug @Image1 is a product to feature. Replace only what is described. ' +
+        'Keep every other element of the scene, the camera and the motion exactly as in the original video.',
+    );
+  });
+
+  it('does not add the guard to a motion transfer', () => {
+    expect(
+      buildGenerationInput('MOTION_TRANSFER', 'make it snow', []).prompt,
+    ).toBe('make it snow');
   });
 });

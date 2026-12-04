@@ -1,37 +1,41 @@
 import { useState, type DragEvent } from 'react';
 import { Popover } from '@base-ui/react/popover';
-import { type AppIcon, Check, Close, ImageAdd, Tag, TShirt, User } from '@/components/icons';
+import { type AppIcon, Characters, Check, Tag, TShirt, User } from '@/components/icons';
 import { cn } from 'cn';
 import { REFERENCE_IMAGE_TYPES, REFERENCE_KINDS } from '@/lib/options';
-import type { ReferenceImage, ReferenceKind } from '@/lib/types';
+import type { ElementKind, ReferenceImage } from '@/lib/types';
+import { ReferenceTile } from './ReferenceTile';
 import { badgeClass, tileClass } from './styles';
 import { UploadDialog } from './UploadDialog';
 
 interface ReferenceSlotProps {
+  /** Characters-box images only (no 'style'). */
   references: ReferenceImage[];
-  /** Model's reference-image cap. */
-  max: number;
+  /** How many more images fit under the model's total cap. */
+  room: number;
   onAdd: (files: File[]) => void;
   onRemove: (id: string) => void;
-  onKindChange: (id: string, kind: ReferenceKind) => void;
+  onKindChange: (id: string, kind: ElementKind) => void;
+  onRetry: (id: string) => void;
 }
 
-const KIND_ICONS: Record<ReferenceKind, AppIcon> = {
+const KIND_ICONS: Record<ElementKind, AppIcon> = {
   character: User,
   product: Tag,
   clothing: TShirt,
 };
 
+/** The Characters box: "Add your characters, products, or clothes", each image tagged. */
 export function ReferenceSlot({
   references,
-  max,
+  room,
   onAdd,
   onRemove,
   onKindChange,
+  onRetry,
 }: ReferenceSlotProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const full = references.length >= max;
 
   function handleDrop(event: DragEvent<HTMLButtonElement>) {
     event.preventDefault();
@@ -47,41 +51,15 @@ export function ReferenceSlot({
         onOpenChange={setDialogOpen}
         multiple
         accept={REFERENCE_IMAGE_TYPES.join(',')}
-        hint={`PNG, JPG or WebP · up to ${max} images`}
+        hint={`Characters, products or clothes · PNG, JPG or WebP · up to ${room} more`}
         onFiles={onAdd}
       />
 
-      {references.map((reference, index) => (
-        <div
-          key={reference.id}
-          className="group/tile relative size-12 shrink-0 overflow-hidden rounded-control border border-white/10"
-        >
-          <img
-            src={reference.previewUrl}
-            alt={`Reference ${index + 1}`}
-            className="h-full w-full object-cover"
-          />
-          <KindTag
-            kind={reference.kind}
-            index={index}
-            onChange={(kind) => onKindChange(reference.id, kind)}
-          />
-          <button
-            type="button"
-            aria-label={`Remove reference ${index + 1}`}
-            onClick={() => onRemove(reference.id)}
-            className="absolute top-0.5 right-0.5 grid size-4 place-items-center rounded-full bg-black/70 text-white opacity-0 transition-opacity duration-150 group-hover/tile:opacity-100 focus-visible:opacity-100"
-          >
-            <Close className="size-2.5" />
-          </button>
-        </div>
-      ))}
-
-      {!full && (
+      {room > 0 && (
         <button
           type="button"
-          aria-label={`Add reference images (${references.length}/${max})`}
-          title={`Add your characters, products, or clothes — up to ${max} images (PNG, JPG, WebP)`}
+          aria-label="Add your characters, products, or clothes"
+          title="Add your characters, products, or clothes"
           onClick={() => setDialogOpen(true)}
           onDragOver={(event) => {
             event.preventDefault();
@@ -89,12 +67,31 @@ export function ReferenceSlot({
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
-          className={cn(tileClass, dragging && 'border-white bg-white/[0.04] text-white')}
+          className={cn(tileClass, 'w-auto px-2', dragging && 'border-white bg-white/[0.08] text-white')}
         >
-          <ImageAdd className="mb-auto mt-2 size-4" />
-          <span className="text-[10px] font-semibold">Image</span>
+          <Characters className="mt-2 mb-auto size-4" />
+          <span className="text-[10px] font-semibold">Characters</span>
         </button>
       )}
+
+      {references.map((reference, index) => (
+        <ReferenceTile
+          key={reference.id}
+          reference={reference}
+          label={`Reference ${index + 1}`}
+          onRemove={() => onRemove(reference.id)}
+          onRetry={() => onRetry(reference.id)}
+          badge={
+            reference.kind !== 'style' && (
+              <KindTag
+                kind={reference.kind}
+                index={index}
+                onChange={(kind) => onKindChange(reference.id, kind)}
+              />
+            )
+          }
+        />
+      ))}
     </>
   );
 }
@@ -105,9 +102,9 @@ function KindTag({
   index,
   onChange,
 }: {
-  kind: ReferenceKind;
+  kind: ElementKind;
   index: number;
-  onChange: (kind: ReferenceKind) => void;
+  onChange: (kind: ElementKind) => void;
 }) {
   const Icon = KIND_ICONS[kind];
   const label = REFERENCE_KINDS.find((item) => item.value === kind)?.label ?? kind;

@@ -29,7 +29,8 @@ export const envSchema = z
       .min(1)
       .max(8)
       .default(1),
-    GENERATION_PROVIDER: z.enum(['fal', 'mock']).default('mock'),
+    // No default here: production must name its provider, see the refinement below.
+    GENERATION_PROVIDER: z.enum(['fal', 'mock']).optional(),
     FAL_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1_000).default(15_000),
     // Workers mostly wait on the provider, so many can run at once; downloads are the only heavy part.
     GENERATION_CONCURRENCY: z.coerce.number().int().min(1).max(20).default(5),
@@ -44,14 +45,17 @@ export const envSchema = z
       .int()
       .min(60_000)
       .default(15 * 60_000),
+    // Prepared demo clips the mock provider returns; relative paths resolve from the backend folder.
+    DEMO_DIR: z.string().min(1).default('../demo'),
   })
   .superRefine((env, ctx) => {
-    // A production deploy that forgot the variable must not quietly serve mock videos.
-    if (env.NODE_ENV === 'production' && env.GENERATION_PROVIDER !== 'fal') {
+    // A production deploy that forgot the variable must not quietly serve mock videos;
+    // a demo deploy says "mock" on purpose.
+    if (env.NODE_ENV === 'production' && !env.GENERATION_PROVIDER) {
       ctx.addIssue({
         code: 'custom',
         path: ['GENERATION_PROVIDER'],
-        message: 'must be "fal" in production',
+        message: 'must be set in production ("fal", or "mock" for a demo)',
       });
     }
     if (env.VIDEO_MIN_SECONDS >= env.VIDEO_MAX_SECONDS) {
@@ -68,7 +72,11 @@ export const envSchema = z
         message: 'is required when GENERATION_PROVIDER is "fal"',
       });
     }
-  });
+  })
+  .transform((env) => ({
+    ...env,
+    GENERATION_PROVIDER: env.GENERATION_PROVIDER ?? 'mock',
+  }));
 
 export type Env = z.infer<typeof envSchema>;
 
