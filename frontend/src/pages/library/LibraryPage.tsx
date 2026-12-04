@@ -112,15 +112,16 @@ export function LibraryPage() {
             const status = video.status ?? 'READY';
             const failed = status === 'FAILED';
             const preparing = status === 'UPLOADED' || status === 'PROCESSING';
+            const poster = videoPoster(video);
             return (
               <div
                 key={video.id}
                 className="group overflow-hidden rounded-card bg-card"
               >
                 <div className="relative aspect-video bg-black">
-                  {videoPoster(video) ? (
+                  {poster ? (
                     <img
-                      src={videoPoster(video) ?? undefined}
+                      src={poster}
                       alt=""
                       loading="lazy"
                       className="h-full w-full object-cover"

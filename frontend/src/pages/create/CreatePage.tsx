@@ -3,9 +3,9 @@ import { CompareViewer } from '@/components/compare';
 import { Composer } from '@/components/composer';
 import { useCompareViewer } from '@/hooks/useCompareViewer';
 import { useComposer } from '@/hooks/useComposer';
+import { cn } from 'cn';
 import { EmptyState } from './EmptyState';
 import { GenerationGrid } from './GenerationGrid';
-import { cn } from 'cn';
 
 const COMPACT_AFTER_PX = 48;
 
