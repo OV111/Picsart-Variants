@@ -15,6 +15,7 @@ import {
   type UploadVideoBody,
   uploadVideoSchema,
 } from './upload-video.schema.js';
+import { type VideoIdsBody, videoIdsSchema } from './video-ids.schema.js';
 import { VideosService } from './videos.service.js';
 
 @Controller('videos')
@@ -34,6 +35,19 @@ export class VideosController {
   @Get()
   findAll() {
     return this.videosService.findAll();
+  }
+
+  // POST with a body rather than DELETE: a list of ids doesn't fit in a path.
+  @Post('delete')
+  @HttpCode(HttpStatus.OK)
+  remove(@Body({ schema: videoIdsSchema }) body: VideoIdsBody) {
+    return this.videosService.remove(body.ids);
+  }
+
+  @Post('restore')
+  @HttpCode(HttpStatus.OK)
+  restore(@Body({ schema: videoIdsSchema }) body: VideoIdsBody) {
+    return this.videosService.restore(body.ids);
   }
 
   @Get(':id')

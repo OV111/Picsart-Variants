@@ -52,6 +52,7 @@ export {
   SquaresFourIcon as Grid,
   SwapIcon as Swap,
   SwatchesIcon as Library,
+  TrashIcon as Trash,
   UploadSimpleIcon as Upload,
   UserIcon as User,
   VideoIcon as VideoPlay,

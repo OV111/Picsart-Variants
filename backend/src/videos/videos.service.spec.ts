@@ -28,6 +28,7 @@ function setup() {
         ),
       findMany: vi.fn(),
       findUnique: vi.fn(),
+      updateMany: vi.fn().mockResolvedValue({ count: 2 }),
     },
   };
 
@@ -205,5 +206,39 @@ describe('VideosService', () => {
     await expect(service.findOne('missing')).rejects.toBeInstanceOf(
       NotFoundException,
     );
+  });
+
+  it('lists only videos that are not deleted, newest first', async () => {
+    const { service, prisma } = setup();
+    prisma.video.findMany.mockResolvedValue([]);
+
+    await service.findAll();
+
+    expect(prisma.video.findMany).toHaveBeenCalledWith({
+      where: { deletedAt: null },
+      orderBy: { createdAt: 'desc' },
+    });
+  });
+
+  it('soft-deletes only videos that are not deleted yet, so a retry is harmless', async () => {
+    const { service, prisma } = setup();
+
+    await expect(service.remove(['v1', 'v2'])).resolves.toEqual({ count: 2 });
+
+    expect(prisma.video.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['v1', 'v2'] }, deletedAt: null },
+      data: { deletedAt: expect.any(Date) },
+    });
+  });
+
+  it('restores only deleted videos', async () => {
+    const { service, prisma } = setup();
+
+    await service.restore(['v1']);
+
+    expect(prisma.video.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['v1'] }, deletedAt: { not: null } },
+      data: { deletedAt: null },
+    });
   });
 });

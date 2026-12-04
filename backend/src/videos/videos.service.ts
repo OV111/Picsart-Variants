@@ -130,7 +130,31 @@ export class VideosService {
   }
 
   findAll() {
-    return this.prisma.video.findMany({ orderBy: { createdAt: 'desc' } });
+    return this.prisma.video.findMany({
+      where: { deletedAt: null },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /**
+   * Hides videos from the library. Soft, so generations made from them keep their source
+   * and the client can offer Undo. Idempotent: already-deleted or unknown ids are skipped.
+   */
+  async remove(ids: string[]): Promise<{ count: number }> {
+    const { count } = await this.prisma.video.updateMany({
+      where: { id: { in: ids }, deletedAt: null },
+      data: { deletedAt: new Date() },
+    });
+    return { count };
+  }
+
+  /** Undo for `remove`. Idempotent in the same way. */
+  async restore(ids: string[]): Promise<{ count: number }> {
+    const { count } = await this.prisma.video.updateMany({
+      where: { id: { in: ids }, deletedAt: { not: null } },
+      data: { deletedAt: null },
+    });
+    return { count };
   }
 
   async findOne(id: string) {

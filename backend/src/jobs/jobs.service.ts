@@ -130,10 +130,10 @@ export class JobsService {
   private async requireReadyVideo(videoId: string): Promise<void> {
     const video = await this.prisma.video.findUnique({
       where: { id: videoId },
-      select: { status: true, processedUrl: true },
+      select: { status: true, processedUrl: true, deletedAt: true },
     });
 
-    if (!video) {
+    if (!video || video.deletedAt) {
       throw new NotFoundException(`Video ${videoId} not found`);
     }
 

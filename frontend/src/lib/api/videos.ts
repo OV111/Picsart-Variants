@@ -68,3 +68,18 @@ export function listVideos(): Promise<Video[]> {
 export function getVideo(id: string): Promise<Video> {
   return request<Video>(`/api/videos/${encodeURIComponent(id)}`);
 }
+
+/** Hides videos from the library; their generations stay. Undo with `restoreVideos`. */
+export function deleteVideos(ids: string[]): Promise<{ count: number }> {
+  return request<{ count: number }>('/api/videos/delete', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+}
+
+export function restoreVideos(ids: string[]): Promise<{ count: number }> {
+  return request<{ count: number }>('/api/videos/restore', {
+    method: 'POST',
+    body: JSON.stringify({ ids }),
+  });
+}

@@ -30,8 +30,9 @@ processing, queue, progress, compare, download) is the real app.
    to start if a listed clip is missing, so problems show up before the demo, not during it.
 
 `feature` and `prompt` are notes for the presenter: what the scenario shows and what
-to type. Matching is on the uploaded file name only (case-insensitive), so upload the
-source straight from this folder without renaming it. A scenario can have up to 4
+to type. Matching is on the uploaded file name only (case-insensitive): upload the
+source straight from this folder, or a file named in the scenario's optional `aliases`
+list (e.g. the clip as it was downloaded, `"aliases": ["-4256291994196416191.mp4"]`). A scenario can have up to 4
 results; uploading its source sets the variation count to match, and "More like this"
 cycles through the list.
 

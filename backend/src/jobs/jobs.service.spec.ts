@@ -170,6 +170,15 @@ describe('JobsService', () => {
     it.each([
       ['unknown video', null, NotFoundException],
       [
+        'deleted video',
+        {
+          status: 'READY',
+          processedUrl: 'https://cdn.example/p.mp4',
+          deletedAt: new Date(),
+        },
+        NotFoundException,
+      ],
+      [
         'video still processing',
         { status: 'PROCESSING', processedUrl: null },
         ConflictException,
