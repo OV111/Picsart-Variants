@@ -1,6 +1,8 @@
 import type { ConfigService } from '@nestjs/config';
+
 import { type Job, UnrecoverableError } from 'bullmq';
 import { describe, expect, it, vi } from 'vitest';
+
 import type { Env } from '../config/env.schema.js';
 import { UnprocessableVideoError } from '../media/normalization/normalization.js';
 import type { ProcessVideoJobData } from './processing.constants.js';

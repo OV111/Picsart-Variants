@@ -10,7 +10,10 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+
+import type { Video } from '@prisma/client';
 import { z } from 'zod';
+
 import {
   type UploadVideoBody,
   uploadVideoSchema,
@@ -28,30 +31,38 @@ export class VideosController {
   upload(
     @UploadedFile() file: Express.Multer.File,
     @Body({ schema: uploadVideoSchema }) body: UploadVideoBody,
-  ) {
-    return this.videosService.upload(file, body.trimStartSeconds);
+  ): Promise<Video> {
+    return this.videosService.upload(
+      file,
+      body.trimStartSeconds,
+      body.trimLengthSeconds,
+    );
   }
 
   @Get()
-  findAll() {
+  findAll(): Promise<Video[]> {
     return this.videosService.findAll();
+  }
+
+  @Get(':id')
+  findOne(@Param('id', { schema: z.cuid() }) id: string): Promise<Video> {
+    return this.videosService.findOne(id);
   }
 
   // POST with a body rather than DELETE: a list of ids doesn't fit in a path.
   @Post('delete')
   @HttpCode(HttpStatus.OK)
-  remove(@Body({ schema: videoIdsSchema }) body: VideoIdsBody) {
+  remove(
+    @Body({ schema: videoIdsSchema }) body: VideoIdsBody,
+  ): Promise<{ count: number }> {
     return this.videosService.remove(body.ids);
   }
 
   @Post('restore')
   @HttpCode(HttpStatus.OK)
-  restore(@Body({ schema: videoIdsSchema }) body: VideoIdsBody) {
+  restore(
+    @Body({ schema: videoIdsSchema }) body: VideoIdsBody,
+  ): Promise<{ count: number }> {
     return this.videosService.restore(body.ids);
-  }
-
-  @Get(':id')
-  findOne(@Param('id', { schema: z.cuid() }) id: string) {
-    return this.videosService.findOne(id);
   }
 }

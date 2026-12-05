@@ -2,8 +2,10 @@ import type { Video } from '@/lib/types';
 import { ApiError, baseUrl, parseErrorMessage, request } from './client';
 
 export interface UploadVideoOptions {
-  /** Where the kept ≤10 s window starts in the original clip (seconds, ≥ 0). */
+  /** Where the kept window starts in the original clip (seconds, ≥ 0). */
   trimStartSeconds?: number;
+  /** How long the kept window runs (3 s up to the model's maximum); omitted keeps the maximum. */
+  trimLengthSeconds?: number;
 }
 
 export function uploadVideo(
@@ -56,6 +58,9 @@ export function uploadVideo(
     form.append('file', file);
     if (options.trimStartSeconds !== undefined) {
       form.append('trimStartSeconds', String(Math.max(0, options.trimStartSeconds)));
+    }
+    if (options.trimLengthSeconds !== undefined) {
+      form.append('trimLengthSeconds', String(options.trimLengthSeconds));
     }
     xhr.send(form);
   });

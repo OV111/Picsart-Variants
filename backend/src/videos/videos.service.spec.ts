@@ -1,14 +1,16 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
-import { describe, expect, it, vi } from 'vitest';
+
 import type { Queue } from 'bullmq';
-import type { PrismaService } from '../prisma/prisma.service.js';
-import type { StorageService } from '../storage/storage.service.js';
+import { describe, expect, it, vi } from 'vitest';
+
 import type { Env } from '../config/env.schema.js';
 import {
   UnreadableVideoError,
   type VideoProbeService,
 } from '../media/probe/video-probe.service.js';
+import type { PrismaService } from '../prisma/prisma.service.js';
+import type { StorageService } from '../storage/storage.service.js';
 import { VideosService } from './videos.service.js';
 
 const file = {
@@ -95,6 +97,7 @@ describe('VideosService', () => {
         videoCodec: 'h264',
         hasAudio: true,
         trimStartSeconds: 0,
+        trimLengthSeconds: null,
         sizeBytes: 23030,
         mimeType: 'video/mp4',
       },
@@ -162,14 +165,26 @@ describe('VideosService', () => {
     expect(storage.uploadVideo).not.toHaveBeenCalled();
   });
 
-  it('stores the chosen trim start with the video', async () => {
+  it('stores the chosen trim start and length with the video', async () => {
     const { service, prisma } = setup();
 
-    await service.upload(file, 1.5);
+    await service.upload(file, 1.5, 4);
 
     expect(prisma.video.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ trimStartSeconds: 1.5 }),
+      data: expect.objectContaining({
+        trimStartSeconds: 1.5,
+        trimLengthSeconds: 4,
+      }),
     });
+  });
+
+  it('rejects a picked part shorter than 3 s before storing anything', async () => {
+    const { service, storage } = setup();
+
+    await expect(service.upload(file, 0, 2)).rejects.toThrow(
+      'it must be between 3 and 10 s',
+    );
+    expect(storage.uploadVideo).not.toHaveBeenCalled();
   });
 
   it('rejects a trim start that leaves too little video, before storing it', async () => {

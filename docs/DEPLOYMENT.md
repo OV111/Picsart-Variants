@@ -35,13 +35,27 @@ Every push to the connected branch redeploys both.
 ## Environment
 
 `NODE_ENV=production` refuses to start unless `GENERATION_PROVIDER` is set explicitly:
-`mock` for the demo, `fal` (plus `FAL_KEY`) for real generations. `render.yaml` sets
-`mock`. Full list and defaults: `backend/.env.example`.
+`mock` for the demo, `seedance` (plus `SEEDANCE_API_KEY`) or `fal` (plus `FAL_KEY`) for
+real generations. `render.yaml` sets `mock`. Full list and defaults: `backend/.env.example`.
 
-## Before switching to fal.ai
+## Connect Seedance
+
+1. In `backend/.env`: `SEEDANCE_API_KEY=<ModelArk API key>`. If your account calls models
+   through endpoints, also set `SEEDANCE_MODEL_ID=ep-...`; outside ap-southeast, set
+   `SEEDANCE_BASE_URL`.
+2. `npm run check:seedance` (from `backend/`) confirms the key without spending anything.
+3. `GENERATION_PROVIDER=seedance`, restart the backend.
+
+Object swap runs as Seedance's video edit (keeps the clip's frame and length; the picked
+objects become words in the prompt). Motion transfer runs as a reference task that takes
+only the motion and camera from the clip and uses the chosen aspect, length and resolution.
+Seedance 2.5 rejects source clips and reference images that show real people's faces; such
+a variation fails with ModelArk's reason.
+
+## Before switching to a real provider
 
 The API has no authentication or rate limiting. On the mock that only costs Cloudinary
-storage; on fal.ai anyone with the URL spends real money. Add both first.
+storage; on Seedance or fal.ai anyone with the URL spends real money. Add both first.
 
 ## Not set up
 

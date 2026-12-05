@@ -17,6 +17,7 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "demo": "node --env-file=.env scripts/demo.mjs",
+    "check:seedance": "node --env-file=.env scripts/check-seedance.mjs",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
     "test:watch": "vitest",

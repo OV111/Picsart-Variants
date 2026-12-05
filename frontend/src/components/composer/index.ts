@@ -1,10 +1,1 @@
-export { Composer } from './Composer';
-export { FormatChips } from './FormatChips';
-export { GenerateButton } from './GenerateButton';
-export { InspireButton } from './InspireButton';
-export { ModelPicker } from './ModelPicker';
-export { ModeSwitch } from './ModeSwitch';
-export { ReferenceSlot } from './ReferenceSlot';
-export { SettingsPanel } from './SettingsPanel';
-export { SourceSlot } from './SourceSlot';
-export { badgeClass, pickerClass, tileClass } from './styles';
+export { StudioPanel } from './StudioPanel';

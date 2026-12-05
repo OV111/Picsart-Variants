@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common';
 import path from 'node:path';
+
+import { Injectable } from '@nestjs/common';
+
 import { FfmpegService } from '../ffmpeg/ffmpeg.service.js';
 
 const SAMPLE_FRAME_COUNT = 8;
@@ -12,7 +14,10 @@ export interface ExtractedFrames {
 }
 
 /** Centre of each of `count` equal slices, so the first and last frames avoid fades at the edges. */
-export function sampleTimestamps(durationSeconds: number, count: number) {
+export function sampleTimestamps(
+  durationSeconds: number,
+  count: number,
+): number[] {
   const slice = durationSeconds / count;
   return Array.from(
     { length: count },
@@ -31,7 +36,7 @@ export class FrameExtractorService {
     directory: string,
   ): Promise<ExtractedFrames> {
     const poster = path.join(directory, 'poster.jpg');
-    await this.grab(
+    await this.grabFrame(
       video,
       Math.min(POSTER_SECONDS, durationSeconds / 2),
       poster,
@@ -41,7 +46,7 @@ export class FrameExtractorService {
     const samples: string[] = [];
     for (const [index, seconds] of timestamps.entries()) {
       const frame = path.join(directory, `frame-${index}.jpg`);
-      await this.grab(video, seconds, frame);
+      await this.grabFrame(video, seconds, frame);
       samples.push(frame);
     }
 
@@ -49,7 +54,11 @@ export class FrameExtractorService {
   }
 
   // -ss before -i seeks by keyframe index instead of decoding from the start.
-  private grab(video: string, seconds: number, output: string): Promise<void> {
+  private grabFrame(
+    video: string,
+    seconds: number,
+    output: string,
+  ): Promise<void> {
     return this.ffmpeg.run(
       [
         '-ss',

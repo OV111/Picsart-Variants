@@ -27,7 +27,29 @@ A route handler can return a web `Response`, a `ReadableStream` or an async gene
 
 Nest's packages are ESM only, and this project is ESM too: relative imports end in `.js`, `__dirname` doesn't exist (use `import.meta.dirname`), and tests run on Vitest, so mocks are `vi.fn()`, not `jest.fn()`.
 
-In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by default), `src/app.module.ts` is the root module that imports the others, and `AppController` and `AppService` are samples. Unit tests sit beside the code as `*.spec.ts` and the e2e test is in `test/`; Vitest runs them (`npm test`, `npm run test:e2e`).
+In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by default, every route under `/api`), and `src/app.module.ts` is the root module that imports the others. Unit tests sit beside the code as `*.spec.ts` and the e2e test is in `test/`; Vitest runs them (`npm test`, `npm run test:e2e`).
+
+## Layout
+
+One folder per feature, each with its module, controller, service and tests:
+
+| Folder | What it owns |
+|---|---|
+| `videos/` | Upload, validation, list, soft delete |
+| `processing/` | Background preparation of an upload (normalize, frames) and its recovery sweep |
+| `media/` | FFmpeg / FFprobe wrappers used by `videos/` and `processing/` |
+| `references/` | Reference image upload and validation |
+| `jobs/` | `POST/GET /jobs`, cancel, regenerate one variation; request schemas and the JSON shape |
+| `generation/` | The worker that runs each variation, prompt building, style catalog, job status roll-up, recovery sweep |
+| `providers/` | `GenerationProvider` interface, the model registry (`generation-models.ts`) and one folder per provider (`seedance/`, `fal/`, `mock/`) |
+| `catalog/` | `GET /catalog`: models, styles and provider mode for the frontend |
+| `storage/` | Cloudinary behind `StorageService` |
+| `demo/` | Prepared clips the mock provider replays |
+| `config/`, `prisma/`, `health/` | Env validation, database client, health check |
+
+To add a model: an entry in `providers/generation-models.ts` (capabilities included), and a provider folder if it is a new platform. To add a style: its wording in `generation/styles.ts` and its name in `STYLE_NAMES` (the type checker enforces both).
+
+`.claude/skills/` and `.agents/skills/` hold the same NestJS skills for different AI tools; both are installed and updated by `npx @nestjs/skills add --agent all`. Do not edit them by hand.
 
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.
 

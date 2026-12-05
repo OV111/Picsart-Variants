@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import type { VideoMetadata } from '../media/probe/video-probe.service.js';
 import { findVideoProblem } from './video-validation.js';
 

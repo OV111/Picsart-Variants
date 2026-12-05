@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
-import { DemoLibrary } from './demo-library.js';
+
+import { DemoLibrary, type DemoScenarioView } from './demo-library.js';
 
 @Controller('demo')
 export class DemoController {
@@ -7,7 +8,7 @@ export class DemoController {
 
   /** Lets "Inspire me" suggest the prompt that matches a prepared demo clip. */
   @Get('scenarios')
-  list() {
+  list(): { scenarios: DemoScenarioView[] } {
     return { scenarios: this.demo.scenarios() };
   }
 }

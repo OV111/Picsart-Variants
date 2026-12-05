@@ -245,7 +245,7 @@ function ViewerBody({
             aria-valuenow={Math.round(position)}
             aria-valuetext={`${Math.round(position)}% original`}
             onKeyDown={handleSliderKey}
-            className="absolute top-1/2 grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-black shadow-[0_4px_16px_rgba(0,0,0,0.5)] outline-none focus-visible:ring-2 focus-visible:ring-lavender focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+            className="absolute top-1/2 grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-black shadow-[0_4px_16px_rgba(0,0,0,0.5)] outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 focus-visible:ring-offset-black"
             style={{ left: `${position}%` }}
           >
             <ArrowsLeftRight className="size-5" />
@@ -275,7 +275,7 @@ function ViewerBody({
             value={Math.min(time, duration || 0)}
             onChange={(event) => seek(Number(event.target.value))}
             aria-label="Seek"
-            className="h-1 min-w-0 flex-1 cursor-pointer accent-lavender"
+            className="h-1 min-w-0 flex-1 cursor-pointer accent-action"
           />
           <span className="w-10 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
             {formatDuration(duration)}

@@ -1,9 +1,12 @@
-import { Injectable } from '@nestjs/common';
 import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
+
+import { Injectable } from '@nestjs/common';
+
 import ffprobeStatic from 'ffprobe-static';
+
 import { withTempDir } from '../temp-dir.js';
 
 const execFileAsync = promisify(execFile);
@@ -89,16 +92,20 @@ export class VideoProbeService {
 
 function toMetadata(data: FfprobeResult, fallbackSize: number): VideoMetadata {
   const video = data.streams?.find((stream) => stream.codec_type === 'video');
-  const duration = positive(Number(data.format?.duration ?? video?.duration));
-  const size = positive(Number(data.format?.size));
-  const rotated = Math.abs(rotationOf(video)) % 180 === 90;
+  const duration = positiveOrNull(
+    Number(data.format?.duration ?? video?.duration),
+  );
+  const size = positiveOrNull(Number(data.format?.size));
+  const isRotated = Math.abs(readRotation(video)) % 180 === 90;
 
   return {
     hasVideoStream: Boolean(video),
     durationSeconds: duration,
-    width: (rotated ? video?.height : video?.width) ?? null,
-    height: (rotated ? video?.width : video?.height) ?? null,
-    fps: frameRate(video?.avg_frame_rate) ?? frameRate(video?.r_frame_rate),
+    width: (isRotated ? video?.height : video?.width) ?? null,
+    height: (isRotated ? video?.width : video?.height) ?? null,
+    fps:
+      parseFrameRate(video?.avg_frame_rate) ??
+      parseFrameRate(video?.r_frame_rate),
     videoCodec: video?.codec_name ?? null,
     hasAudio:
       data.streams?.some((stream) => stream.codec_type === 'audio') ?? false,
@@ -107,7 +114,7 @@ function toMetadata(data: FfprobeResult, fallbackSize: number): VideoMetadata {
 }
 
 // Newer containers carry rotation in the display matrix, older ones in a `rotate` tag.
-function rotationOf(stream: FfprobeStream | undefined): number {
+function readRotation(stream: FfprobeStream | undefined): number {
   const fromMatrix = stream?.side_data_list?.find(
     (entry) => entry.rotation !== undefined,
   )?.rotation;
@@ -115,12 +122,12 @@ function rotationOf(stream: FfprobeStream | undefined): number {
 }
 
 // ffprobe reports rates as fractions ("30000/1001"); "0/0" means unknown.
-function frameRate(value: string | undefined): number | null {
+function parseFrameRate(value: string | undefined): number | null {
   if (!value) return null;
   const [numerator, denominator] = value.split('/').map(Number);
-  return positive(denominator ? numerator / denominator : numerator);
+  return positiveOrNull(denominator ? numerator / denominator : numerator);
 }
 
-function positive(value: number): number | null {
+function positiveOrNull(value: number): number | null {
   return Number.isFinite(value) && value > 0 ? value : null;
 }

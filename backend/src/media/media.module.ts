@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+
 import { FfmpegService } from './ffmpeg/ffmpeg.service.js';
 import { FrameExtractorService } from './frames/frame-extractor.service.js';
 import { VideoNormalizerService } from './normalization/video-normalizer.service.js';

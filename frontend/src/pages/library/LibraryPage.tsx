@@ -15,7 +15,7 @@ import {
 } from '@/lib/format';
 import { type Video, videoPoster } from '@/lib/types';
 import { cn } from 'cn';
-import { PageBody, PageHeader } from '../PageHeader';
+import { PageBody, PageHeader } from '@/pages/PageHeader';
 
 type LoadState =
   | { status: 'loading' }
@@ -297,7 +297,7 @@ function VideoCard({ video, inComposer, selecting, selected, onToggle, onUse }: 
       onClick={handleCardClick}
       className={cn(
         'group relative overflow-hidden rounded-card bg-card ring-2 transition-shadow duration-200',
-        selected ? 'ring-lavender' : 'ring-transparent',
+        selected ? 'ring-action' : 'ring-transparent',
         selecting && 'cursor-pointer select-none',
       )}
     >
@@ -328,9 +328,9 @@ function VideoCard({ video, inComposer, selecting, selected, onToggle, onUse }: 
             onToggle(event.shiftKey);
           }}
           className={cn(
-            'absolute top-2 left-2 grid size-6 place-items-center rounded-full border-2 transition-[opacity,background-color,border-color] duration-200 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lavender',
+            'absolute top-2 left-2 grid size-6 place-items-center rounded-full border-2 transition-[opacity,background-color,border-color] duration-200 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action',
             selected
-              ? 'border-lavender bg-lavender text-black'
+              ? 'border-action bg-action text-black'
               : 'border-white/90 bg-black/30 text-transparent hover:bg-black/50',
             selecting || selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
           )}
@@ -355,7 +355,7 @@ function VideoCard({ video, inComposer, selecting, selected, onToggle, onUse }: 
           </span>
         )}
         {inComposer && (
-          <span className="absolute bottom-2 left-2 rounded-full bg-lavender px-2 py-0.5 text-[10px] font-semibold tracking-[0.4px] text-black uppercase">
+          <span className="absolute bottom-2 left-2 rounded-full bg-action px-2 py-0.5 text-[10px] font-semibold tracking-[0.4px] text-black uppercase">
             In composer
           </span>
         )}

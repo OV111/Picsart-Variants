@@ -7,6 +7,19 @@ export interface GenerateVariationJobData {
   variationId: string;
 }
 
+/**
+ * Queue job id for one attempt of a variation. Ids dedupe enqueues, and a finished job keeps
+ * its id until BullMQ prunes it, so each regenerate needs a fresh one. The first attempt keeps
+ * the bare variation id, which is what jobs queued before regenerate existed use.
+ * (BullMQ rejects ':' in custom ids.)
+ */
+export function generationQueueJobId(
+  variationId: string,
+  attempt: number,
+): string {
+  return attempt === 0 ? variationId : `${variationId}-r${attempt}`;
+}
+
 export const GENERATION_JOB_OPTIONS: DefaultJobOptions = {
   attempts: 5,
   backoff: { type: 'exponential', delay: 10_000 },

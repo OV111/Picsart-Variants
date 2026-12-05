@@ -11,6 +11,9 @@ export interface Variation {
   url: string | null;
   thumbnailUrl: string | null;
   error?: string | null;
+  /** Preset style id this variation ran in, e.g. "era-1920s"; null when prompt-only. */
+  style: string | null;
+  styleIntensity: string | null;
 }
 
 /** What a reference image shows — tells the model how to use it. */
@@ -34,6 +37,7 @@ export interface Generation {
   referenceKinds: ReferenceKind[];
   /** Sent with the job; reused by "More like this". */
   references: { referenceId: string | null; kind: ReferenceKind }[];
+  objectPicks: JobObjectPick[];
   status: GenerationStatus;
   progress: number;
   variations: Variation[];
@@ -49,6 +53,8 @@ export interface ComposerSettings {
   variations: number;
   /** Fixed seed for reproducible results; `null` means random. */
   seed: number | null;
+  /** Keep the source clip's soundtrack in the result. */
+  keepAudio: boolean;
 }
 
 /** A reference image picked locally. Uploaded to storage once the AI jobs API exists. */
@@ -57,13 +63,23 @@ export type ReferenceUploadStatus = 'uploading' | 'ready' | 'failed';
 export interface ReferenceImage {
   /** Local id (tile key). */
   id: string;
-  file: File;
+  /** The picked file; null when the image came from the reference library (already uploaded). */
+  file: File | null;
+  /** Blob URL for a local file, or the stored URL for a library image. */
   previewUrl: string;
+  /** Stored URL once uploaded — what "Save to library" keeps. */
+  url: string | null;
   kind: ReferenceKind;
   status: ReferenceUploadStatus;
   /** Backend id from POST /api/references — what the job payload sends. */
   referenceId: string | null;
   error: string | null;
+}
+
+/** One variation's own direction in a job payload. */
+export interface VariationStyle {
+  style: string | null;
+  styleIntensity: string;
 }
 
 export interface GenerationInput {
@@ -74,4 +90,28 @@ export interface GenerationInput {
   settings: ComposerSettings;
   /** Job payload shape: `{ referenceId, kind }` (the server resolves the URL). */
   references: { referenceId: string | null; kind: ReferenceKind }[];
+  /** One entry per variation; when set, its length is the variation count. */
+  variations?: VariationStyle[];
+  /** Object swap only. */
+  objectPicks: JobObjectPick[];
+}
+
+/** An object pick as the job payload carries it: the reference by its backend id. */
+export interface JobObjectPick {
+  x: number;
+  y: number;
+  label: string;
+  referenceId: string | null;
+}
+
+/** An object clicked on the first frame (Object swap), and which reference replaces it. */
+export interface ObjectPick {
+  id: string;
+  /** Click position as a fraction of the frame, 0–1. */
+  x: number;
+  y: number;
+  /** What the user calls it, e.g. "Car". Empty until typed. */
+  label: string;
+  /** Local id of the reference that takes its place, or null if none is chosen yet. */
+  referenceId: string | null;
 }

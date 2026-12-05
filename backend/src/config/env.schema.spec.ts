@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { validateEnv } from './env.schema.js';
 
 const minimal = { DATABASE_URL: 'postgresql://user:pass@localhost:5432/db' };

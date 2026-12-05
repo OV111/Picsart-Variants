@@ -1,7 +1,9 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import type { OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+
 import { DelayedError, type Job, UnrecoverableError } from 'bullmq';
+
 import type { Env } from '../config/env.schema.js';
 import {
   GENERATION_QUEUE,

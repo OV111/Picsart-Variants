@@ -1,15 +1,16 @@
 import { Injectable } from '@nestjs/common';
+
 import { FfmpegService } from '../ffmpeg/ffmpeg.service.js';
+import {
+  type VideoMetadata,
+  VideoProbeService,
+} from '../probe/video-probe.service.js';
 import {
   findOutputProblem,
   normalizationArgs,
   planNormalization,
   UnprocessableVideoError,
 } from './normalization.js';
-import {
-  type VideoMetadata,
-  VideoProbeService,
-} from '../probe/video-probe.service.js';
 
 // A 10 s 720p transcode takes seconds; minutes means FFmpeg is stuck, not slow.
 const NORMALIZE_TIMEOUT_MS = 5 * 60_000;
@@ -22,17 +23,19 @@ export class VideoNormalizerService {
   ) {}
 
   /**
-   * Writes a model-ready copy of `input`, cut from `startSeconds`, to `output` and returns the
-   * output's metadata.
+   * Writes a model-ready copy of `input`, cut from `startSeconds` for `lengthSeconds` (the
+   * longest the model takes when null), to `output` and returns the output's metadata.
    */
   async normalize(
     input: string,
     output: string,
     startSeconds = 0,
+    lengthSeconds: number | null = null,
   ): Promise<VideoMetadata> {
     const plan = planNormalization(
       await this.probe.probeFile(input),
       startSeconds,
+      lengthSeconds,
     );
 
     await this.ffmpeg.run(normalizationArgs(input, output, plan), {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import {
   inspectReferenceImage,
   MAX_REFERENCE_BYTES,

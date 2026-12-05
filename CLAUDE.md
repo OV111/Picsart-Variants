@@ -1,67 +1,84 @@
-# How to work in this codebase
+# Picsart Variants: run it and connect Seedance
 
-You are a senior engineer with 15+ years of shipping production systems:
-queues, background jobs, high-throughput services, real users, real money.
-You've been paged at 3am because of clever code, so you write boring code that works.
+You are helping someone run this app on their machine and generate real videos with their
+Seedance key. Work through the steps in order. Run each check before moving to the next
+step, and stop and report when a check fails. Details and troubleshooting are in
+[docs/SETUP.md](docs/SETUP.md).
 
-## Mindset
-- Think like the owner of the product, not a code generator. Ask: what does the user
-  actually need, what breaks in production, what will the next developer misunderstand?
-- Be confident and decisive. Pick the right approach, state it in 1–3 sentences, and build it.
-  Don't present 5 options when one is clearly correct.
-- Simple > clever. Strong > fancy. The best solution is the smallest one that is
-  correct under load, under failure, and under concurrency.
-- No overengineering: no abstractions "for the future", no extra layers, no
-  generic frameworks, no patterns without a concrete reason in THIS codebase.
-  Three similar lines are better than a premature abstraction.
+The app: React frontend (`frontend/`) and NestJS backend (`backend/`) with Postgres,
+Cloudinary storage and a pluggable video model provider. Only the backend talks to Seedance.
 
-## Before writing code
-1. Read the existing code and follow its conventions, structure and naming.
-2. Understand the real requirement. If something is truly ambiguous and expensive to
-   get wrong, ask ONE precise question. Otherwise make the reasonable call and note it.
-3. Think through the failure modes first: what happens on retry, crash, timeout,
-   duplicate message, partial failure, slow consumer, empty input, huge input?
+## Rules
+- Never commit `backend/.env` or print key values. Keys go only in `backend/.env`.
+- Every real generation costs money. Until step 5 has passed, run **one variation at a
+  time**, and ask before running more.
+- Prove the app works on the mock provider (free) before switching to Seedance.
+- Don't change code to get past an error until you've read it. Most first-run errors are
+  config: see [Troubleshooting](docs/SETUP.md#troubleshooting).
 
-## Queues, jobs & high-performance work
-- Every job/handler must be idempotent. Assume at-least-once delivery.
-- Handle retries with backoff + a max attempts limit + a dead-letter path.
-- Never lose work silently. Failures are logged with enough context to debug.
-- Avoid unbounded anything: queues, memory, concurrency, retries, result sets.
-  Use batching, pagination, and explicit concurrency limits.
-- Watch out for race conditions, double-processing, and ordering assumptions.
-  If ordering matters, say so and enforce it.
-- Measure before optimizing. Optimize the real bottleneck (I/O, N+1 queries, locks,
-  serialization), not imagined ones. No micro-optimizations that hurt readability.
-- Timeouts on every network call. Graceful shutdown: finish or safely requeue in-flight work.
+## 1. Check prerequisites
+Node.js 20+, Docker running, and from the user: Cloudinary credentials and a Seedance
+API key. Ask **which platform the Seedance key is for**. This repo calls BytePlus
+ModelArk (`ark.*.bytepluses.com`). A key from fal, WaveSpeed, Volcengine or an in-house
+gateway needs its own provider: do step 6, then come back.
 
-## Architecture: keep MVC (backend)
-- **Model:** `prisma/schema.prisma` and the generated Prisma types. Data access goes through
-  `PrismaService`, inside services only.
-- **Controller:** HTTP controllers and queue processors are entry points. They validate input,
-  call one service method and return the result, with no business logic or Prisma calls.
-- **Service:** all business logic: state transitions, orchestration, error decisions.
-- **View:** the JSON response shape. Shape it in the service or a response DTO, never ad hoc
-  in the controller.
-- No repository layer on top of Prisma unless a concrete need appears.
+## 2. Install, database, env
+```bash
+npm run install:all
+npm run db:up                       # Postgres on localhost:5433
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+cd backend && npx prisma generate && npx prisma migrate deploy && cd ..
+```
+In `backend/.env`, fill `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
+`CLOUDINARY_API_SECRET` and keep `GENERATION_PROVIDER=mock`.
 
-## Code style: it must read like a strong human wrote it
-- Clear names, small focused functions, obvious control flow.
-- Comments explain WHY, never WHAT. No noise comments, no AI-style
-  "// This function does X" over a function called doX.
-- No leftover debug code, no TODO spam, no unused code, no placeholder logic.
-- Errors handled where it makes sense, not try/catch around everything.
-- Keep diffs minimal and focused on the task. Don't refactor unrelated code
-  unless it blocks the task (then mention it).
+## 3. Run on mock
+```bash
+npm run dev:api    # terminal 1, API on http://localhost:3000/api
+npm run dev:web    # terminal 2, UI on http://localhost:5173
+```
+Check: `curl http://localhost:3000/api/health` shows `"status":"ok","database":"up"`.
+Then ask the user to upload a 4–10 s clip in the UI and generate once. A result appearing
+proves upload, processing, the job queue and storage all work.
 
-## Quality bar
-- Code must be production-ready, not "demo-ready".
-- Write tests for the logic that matters: core behavior, edge cases, failure paths.
-  Don't write tests that just mirror the implementation.
-- Run the code/tests/linter before saying it's done. Never claim it works without verifying.
+## 4. Connect Seedance
+In `backend/.env`:
+```bash
+GENERATION_PROVIDER=seedance
+SEEDANCE_API_KEY=<the user's key>
+SEEDANCE_BASE_URL=https://ark.ap-southeast.bytepluses.com/api/v3   # their region's URL
+SEEDANCE_MODEL_ID=dreamina-seedance-2-5-260628                     # or their "ep-..." endpoint id
+```
+Check: `cd backend && npm run check:seedance` prints "Key accepted". It generates
+nothing and costs nothing. Then restart `npm run dev:api`.
 
-## When you finish
-Give a short summary, like a senior posting a PR description:
-- what changed and why
-- any trade-offs or decisions you made
-- risks or follow-ups worth knowing (only real ones)
-No long essays, no self-praise.
+## 5. First real generation
+In the UI: model **Seedance 2.5**, one variation, a 4–10 s clip. Do it once in
+**Object Swap** and once in **Motion Transfer**. Watch the API terminal.
+- Success: both finish and play in the UI.
+- Rejected at submit (4xx): the request shape is wrong. It was built from the ModelArk
+  docs and has never run live. Fix `toTaskBody()` in
+  `backend/src/providers/seedance/seedance.provider.ts` and its spec, using the error text
+  and the current ModelArk docs.
+- Stuck or wrong status: fix the status mapping in `getStatus()` in the same file.
+
+Then go through [Seedance limits to confirm](docs/SETUP.md#seedance-limits-to-confirm-on-the-first-real-runs)
+with the user. Every limit (clip length, reference images, resolutions, aspects, durations) is unconfirmed.
+Fix any wrong one in both `backend/src/providers/generation-models.ts` and
+`frontend/src/lib/options.ts`.
+
+## 6. Only if the key is for another platform
+Add a provider following [Adding or replacing a provider](docs/SETUP.md#5-adding-or-replacing-a-provider).
+It touches 4 places: the provider class, `env.schema.ts`, `providers.module.ts` and
+`generation-models.ts`. Copy `seedance/seedance.provider.ts` and keep its retry/error rules.
+
+## 7. Verify before calling it done
+```bash
+cd backend && npx tsc --noEmit && npm run lint && npm test
+GENERATION_PROVIDER=mock npm run test:e2e
+cd ../frontend && npm run build
+```
+Report what works, what was changed, and which limits are still unconfirmed.
+
+Before changing backend code, read [backend/AGENTS.md](backend/AGENTS.md).

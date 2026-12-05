@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+
+import type { VideoMetadata } from '../probe/video-probe.service.js';
 import {
   findOutputProblem,
   normalizationArgs,
   planNormalization,
   UnprocessableVideoError,
 } from './normalization.js';
-import type { VideoMetadata } from '../probe/video-probe.service.js';
 
 function metadata(overrides: Partial<VideoMetadata> = {}): VideoMetadata {
   return {
@@ -60,6 +61,22 @@ describe('planNormalization', () => {
     expect(() =>
       planNormalization(metadata({ durationSeconds: 12 }), start),
     ).toThrow(UnprocessableVideoError);
+  });
+
+  it('keeps only the picked length when the user chose a shorter part', () => {
+    expect(planNormalization(metadata(), 2, 4.5)).toMatchObject({
+      startSeconds: 2,
+      maxSeconds: 4.5,
+    });
+  });
+
+  it.each([
+    ['shorter than 3 s', 2.5],
+    ['longer than the model takes', 12],
+  ])('rejects a picked length %s', (_name, length) => {
+    expect(() => planNormalization(metadata(), 0, length)).toThrow(
+      UnprocessableVideoError,
+    );
   });
 
   it.each([

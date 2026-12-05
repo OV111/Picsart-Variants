@@ -2,7 +2,7 @@ import { PresetCard } from '@/components/presets';
 import { useComposer } from '@/hooks/useComposer';
 import { navigate } from '@/hooks/useRoute';
 import { templates, type Template } from '@/lib/templates';
-import { PageBody, PageHeader } from '../PageHeader';
+import { PageBody, PageHeader } from '@/pages/PageHeader';
 
 export function ExplorePage() {
   const { applyTemplate } = useComposer();

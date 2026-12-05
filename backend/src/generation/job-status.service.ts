@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
+
 import { PrismaService } from '../prisma/prisma.service.js';
-import { summarizeJob } from './job-status.js';
+import { summarizeJob } from './job-summary.js';
 
 @Injectable()
 export class JobStatusService {
@@ -25,7 +26,7 @@ export class JobStatusService {
       if (!job) return;
 
       const summary = summarizeJob(job.variations);
-      const finished =
+      const isFinished =
         summary.status === 'SUCCEEDED' ||
         summary.status === 'FAILED' ||
         summary.status === 'CANCELED';
@@ -38,7 +39,7 @@ export class JobStatusService {
             !job.startedAt && {
               startedAt: new Date(),
             }),
-          completedAt: finished ? new Date() : null,
+          completedAt: isFinished ? new Date() : null,
         },
       });
     });

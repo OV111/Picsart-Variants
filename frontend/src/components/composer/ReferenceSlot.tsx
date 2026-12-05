@@ -1,11 +1,14 @@
 import { useState, type DragEvent } from 'react';
 import { Popover } from '@base-ui/react/popover';
-import { type AppIcon, Characters, Check, Tag, TShirt, User } from '@/components/icons';
+import { type AppIcon, Check, Library, Plus, Tag, TShirt, User } from '@/components/icons';
 import { cn } from 'cn';
 import { REFERENCE_IMAGE_TYPES, REFERENCE_KINDS } from '@/lib/options';
+import type { SavedReference } from '@/lib/reference-library';
 import type { ElementKind, ReferenceImage } from '@/lib/types';
+import { LibraryButton, SaveToLibrary } from './ReferenceLibrary';
 import { ReferenceTile } from './ReferenceTile';
-import { badgeClass, tileClass } from './styles';
+import { FrostedBubble } from './FrostedBubble';
+import { badgeClass, cardClass, dropZoneClass, popupClass } from './styles';
 import { UploadDialog } from './UploadDialog';
 
 interface ReferenceSlotProps {
@@ -17,6 +20,10 @@ interface ReferenceSlotProps {
   onRemove: (id: string) => void;
   onKindChange: (id: string, kind: ElementKind) => void;
   onRetry: (id: string) => void;
+  library: SavedReference[];
+  onAddFromLibrary: (saved: SavedReference) => void;
+  onSaveToLibrary: (id: string, name: string) => void;
+  onRemoveFromLibrary: (id: string) => void;
 }
 
 const KIND_ICONS: Record<ElementKind, AppIcon> = {
@@ -25,7 +32,7 @@ const KIND_ICONS: Record<ElementKind, AppIcon> = {
   clothing: TShirt,
 };
 
-/** The Characters box: "Add your characters, products, or clothes", each image tagged. */
+/** "Add your characters, products, or clothes": a drop zone, then a grid of tagged images. */
 export function ReferenceSlot({
   references,
   room,
@@ -33,19 +40,44 @@ export function ReferenceSlot({
   onRemove,
   onKindChange,
   onRetry,
+  library,
+  onAddFromLibrary,
+  onSaveToLibrary,
+  onRemoveFromLibrary,
 }: ReferenceSlotProps) {
+  const inUse = new Set(
+    references.flatMap((reference) => (reference.referenceId ? [reference.referenceId] : [])),
+  );
+  const savedIds = new Set(library.map((saved) => saved.referenceId));
+  const libraryProps = {
+    library,
+    inUse,
+    disabled: room === 0,
+    onPick: onAddFromLibrary,
+    onRemove: onRemoveFromLibrary,
+  };
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
 
-  function handleDrop(event: DragEvent<HTMLButtonElement>) {
+  function handleDrop(event: DragEvent<HTMLElement>) {
     event.preventDefault();
     setDragging(false);
     const files = Array.from(event.dataTransfer.files ?? []);
-    if (files.length) onAdd(files);
+    if (files.length && room > 0) onAdd(files);
   }
 
+  const dropProps = {
+    onDragOver: (event: DragEvent<HTMLElement>) => {
+      event.preventDefault();
+      setDragging(true);
+    },
+    onDragLeave: () => setDragging(false),
+    onDrop: handleDrop,
+  };
+
   return (
-    <>
+    <div className={cn(cardClass, 'p-2')}>
       <UploadDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
@@ -55,44 +87,97 @@ export function ReferenceSlot({
         onFiles={onAdd}
       />
 
-      {room > 0 && (
+      {references.length === 0 ? (
         <button
           type="button"
-          aria-label="Add your characters, products, or clothes"
-          title="Add your characters, products, or clothes"
+          disabled={room === 0}
           onClick={() => setDialogOpen(true)}
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={handleDrop}
-          className={cn(tileClass, 'w-auto px-2', dragging && 'border-white bg-white/[0.08] text-white')}
+          {...dropProps}
+          className={cn(dropZoneClass, 'h-40', dragging && 'dash-border-active bg-white/[0.05]')}
         >
-          <Characters className="mt-2 mb-auto size-4" />
-          <span className="text-[10px] font-semibold">Characters</span>
+          <ReferenceIcon />
+          <span className="mt-2 text-[15px] leading-5 font-semibold text-white">
+            Add your characters, products, or clothes
+          </span>
+          <span className="text-xs font-normal text-faint">
+            {room > 0 ? `Up to ${room} images · optional` : 'Reference limit reached'}
+          </span>
         </button>
+      ) : null}
+      {references.length === 0 && (
+        <LibraryButton
+          {...libraryProps}
+          className="mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-[12px] bg-white/[0.04] text-xs font-semibold text-muted-foreground transition-colors duration-200 hover:bg-white/[0.08] hover:text-white disabled:opacity-40 data-[popup-open]:bg-white/[0.08] data-[popup-open]:text-white"
+        >
+          <Library className="size-4" />
+          From library
+          {library.length > 0 && <span className="text-faint tabular-nums">{library.length}</span>}
+        </LibraryButton>
       )}
-
-      {references.map((reference, index) => (
-        <ReferenceTile
-          key={reference.id}
-          reference={reference}
-          label={`Reference ${index + 1}`}
-          onRemove={() => onRemove(reference.id)}
-          onRetry={() => onRetry(reference.id)}
-          badge={
-            reference.kind !== 'style' && (
-              <KindTag
-                kind={reference.kind}
-                index={index}
-                onChange={(kind) => onKindChange(reference.id, kind)}
-              />
-            )
-          }
-        />
-      ))}
-    </>
+      {references.length > 0 && (
+        <div
+          {...dropProps}
+          className={cn(
+            'grid grid-cols-5 gap-2 rounded-[12px] p-1 transition-colors duration-200',
+            dragging && 'bg-white/[0.05]',
+          )}
+        >
+          {references.map((reference, index) => (
+            <ReferenceTile
+              key={reference.id}
+              reference={reference}
+              label={`Reference ${index + 1}`}
+              className="aspect-square w-full"
+              onRemove={() => onRemove(reference.id)}
+              onRetry={() => onRetry(reference.id)}
+              action={
+                reference.status === 'ready' &&
+                reference.url &&
+                reference.kind !== 'style' && (
+                  <SaveToLibrary
+                    defaultName={
+                      library.find((saved) => saved.referenceId === reference.referenceId)?.name ??
+                      `${REFERENCE_KINDS.find((item) => item.value === reference.kind)?.label ?? 'Reference'} ${index + 1}`
+                    }
+                    saved={savedIds.has(reference.referenceId ?? '')}
+                    onSave={(name) => onSaveToLibrary(reference.id, name)}
+                  />
+                )
+              }
+              badge={
+                reference.kind !== 'style' && (
+                  <KindTag
+                    kind={reference.kind}
+                    index={index}
+                    onChange={(kind) => onKindChange(reference.id, kind)}
+                  />
+                )
+              }
+            />
+          ))}
+          {room > 0 && (
+            <button
+              type="button"
+              aria-label={`Add more references (${room} left)`}
+              title={`${room} more`}
+              onClick={() => setDialogOpen(true)}
+              className="grid aspect-square w-full place-items-center rounded-control border border-dashed border-white/[0.15] text-muted-foreground transition-colors duration-200 hover:border-white/40 hover:text-white"
+            >
+              <Plus className="size-5" />
+            </button>
+          )}
+          {room > 0 && (
+            <LibraryButton
+              {...libraryProps}
+              label="Add from library"
+              className="grid aspect-square w-full place-items-center rounded-control border border-dashed border-white/[0.15] text-muted-foreground transition-colors duration-200 hover:border-white/40 hover:text-white data-[popup-open]:border-white/40 data-[popup-open]:text-white"
+            >
+              <Library className="size-5" />
+            </LibraryButton>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -123,7 +208,7 @@ function KindTag({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="start" sideOffset={6} className="z-50">
-          <Popover.Popup className="w-44 origin-[var(--transform-origin)] rounded-control border border-border bg-card p-1 shadow-[0_12px_32px_rgba(0,0,0,0.5)] outline-none transition-[transform,opacity] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
+          <Popover.Popup className={`${popupClass} w-44 p-1`}>
             <Popover.Title className="px-2 pt-1 pb-1.5 text-[11px] font-semibold text-faint">
               This image is a…
             </Popover.Title>
@@ -135,8 +220,10 @@ function KindTag({
                   key={item.value}
                   onClick={() => onChange(item.value)}
                   className={cn(
-                    'flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm font-normal transition-colors duration-150 hover:bg-white/[0.04] hover:text-white',
-                    active ? 'text-white' : 'text-muted-foreground',
+                    'flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm font-normal transition-colors duration-150',
+                    active
+                      ? 'bg-white/[0.10] text-white'
+                      : 'text-muted-foreground hover:bg-white/[0.06] hover:text-white',
                   )}
                 >
                   <ItemIcon className="size-4 shrink-0" />
@@ -149,5 +236,18 @@ function KindTag({
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
+  );
+}
+
+/** Empty-slot icon: overlapping frosted circles for each kind. */
+function ReferenceIcon() {
+  return (
+    <span className="flex -space-x-2.5">
+      {[User, TShirt, Tag].map((Icon, index) => (
+        <FrostedBubble key={index} className="size-10">
+          <Icon className="size-4" weight="fill" />
+        </FrostedBubble>
+      ))}
+    </span>
   );
 }

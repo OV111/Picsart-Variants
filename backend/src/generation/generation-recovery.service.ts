@@ -1,11 +1,14 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
+
 import type { JobState, Queue } from 'bullmq';
+
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   GENERATE_VARIATION_JOB,
   GENERATION_QUEUE,
   type GenerateVariationJobData,
+  generationQueueJobId,
   RECOVERY_BATCH_SIZE,
   RECOVERY_MAX_PAGES,
   STALE_PENDING_AFTER_MS,
@@ -14,7 +17,7 @@ import {
 import { GenerationService } from './generation.service.js';
 import { JobStatusService } from './job-status.service.js';
 
-const IN_FLIGHT: ReadonlySet<JobState | 'unknown'> = new Set([
+const IN_FLIGHT_STATES: ReadonlySet<JobState | 'unknown'> = new Set([
   'active',
   'waiting',
   'delayed',
@@ -26,6 +29,7 @@ interface Candidate {
   id: string;
   jobId: string;
   status: 'PENDING' | 'PROCESSING';
+  attempt: number;
   updatedAt: Date;
 }
 
@@ -132,17 +136,24 @@ export class GenerationRecoveryService {
           },
         ],
       },
-      select: { id: true, jobId: true, status: true, updatedAt: true },
+      select: {
+        id: true,
+        jobId: true,
+        status: true,
+        attempt: true,
+        updatedAt: true,
+      },
       orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
       take: RECOVERY_BATCH_SIZE,
     }) as Promise<Candidate[]>;
   }
 
   private async recoverOne(variation: Candidate): Promise<Outcome> {
-    const job = await this.queue.getJob(variation.id);
+    const queueJobId = generationQueueJobId(variation.id, variation.attempt);
+    const job = await this.queue.getJob(queueJobId);
     const state = job ? await job.getState() : undefined;
 
-    if (state && IN_FLIGHT.has(state)) {
+    if (state && IN_FLIGHT_STATES.has(state)) {
       return 'in-flight';
     }
 
@@ -152,6 +163,7 @@ export class GenerationRecoveryService {
       await this.generation.markFailed(
         variation.id,
         variation.jobId,
+        variation.attempt,
         'Generation stopped unexpectedly (worker crashed or stalled)',
       );
       return 'failed';
@@ -164,14 +176,17 @@ export class GenerationRecoveryService {
     await this.queue.add(
       GENERATE_VARIATION_JOB,
       { variationId: variation.id },
-      { jobId: variation.id },
+      { jobId: queueJobId },
     );
     return 'requeued';
   }
 
   /** A crash between saving a variation's result and updating its job leaves the job stale. */
-  private async reconcileJobs(now: Date, result: RecoveryResult) {
-    const stale = await this.prisma.job.findMany({
+  private async reconcileJobs(
+    now: Date,
+    result: RecoveryResult,
+  ): Promise<void> {
+    const staleJobs = await this.prisma.job.findMany({
       where: {
         status: { in: ['QUEUED', 'PROCESSING'] },
         updatedAt: { lt: new Date(now.getTime() - STUCK_PROCESSING_AFTER_MS) },
@@ -181,7 +196,7 @@ export class GenerationRecoveryService {
       take: RECOVERY_BATCH_SIZE,
     });
 
-    for (const { id } of stale) {
+    for (const { id } of staleJobs) {
       try {
         await this.jobStatus.refresh(id);
         result.reconciled++;

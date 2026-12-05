@@ -5,8 +5,12 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+
 import { MAX_REFERENCE_BYTES } from './reference-validation.js';
-import { ReferencesService } from './references.service.js';
+import {
+  type ReferenceImageView,
+  ReferencesService,
+} from './references.service.js';
 
 @Controller('references')
 export class ReferencesController {
@@ -18,7 +22,9 @@ export class ReferencesController {
       limits: { fileSize: MAX_REFERENCE_BYTES, files: 1 },
     }),
   )
-  upload(@UploadedFile() file: Express.Multer.File) {
+  upload(
+    @UploadedFile() file: Express.Multer.File,
+  ): Promise<ReferenceImageView> {
     return this.referencesService.upload(file);
   }
 }

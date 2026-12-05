@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { MAX_VIDEO_IDS, videoIdsSchema } from './video-ids.schema.js';
 
 const id = 'cmx90wnn40000t72ijrysprkf';

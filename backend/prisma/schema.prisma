@@ -64,6 +64,8 @@ model Video {
   hasAudio                 Boolean?
   // Where the processed window starts in the original; the user picks it before uploading.
   trimStartSeconds         Float       @default(0)
+  // How long the processed window runs; null keeps as much as the model takes.
+  trimLengthSeconds        Float?
   // The model-ready copy produced by processing; set once status is READY.
   processedUrl             String?
   processedDurationSeconds Float?
@@ -102,6 +104,8 @@ model Job {
   prompt             String
   // [{ referenceId, url, kind }]: a snapshot, so the job keeps working if a reference is deleted.
   references         Json                @default("[]")
+  // Object swap: [{ x, y, label, referenceId }], what was clicked on frame one and what replaces it.
+  objectPicks        Json                @default("[]")
   error              String?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
@@ -115,19 +119,28 @@ model Job {
 }
 
 model Variation {
-  id            String          @id @default(cuid())
-  jobId         String
-  job           Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  status        VariationStatus @default(PENDING)
-  url           String?
-  thumbnailUrl  String?
-  providerJobId String?
+  id             String          @id @default(cuid())
+  jobId          String
+  job            Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  status         VariationStatus @default(PENDING)
+  url            String?
+  thumbnailUrl   String?
+  providerJobId  String?
   // When the provider accepted the request; bounds how long a variation may be polled.
-  submittedAt   DateTime?
-  error         String?
-  metadata      Json?
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
+  submittedAt    DateTime?
+  error          String?
+  metadata       Json?
+  // This variation's own creative direction, on top of the job's shared prompt and references.
+  style          String?
+  styleIntensity String?
+  prompt         String?
+  // { referenceId, url, kind: 'style' }: a snapshot, like Job.references.
+  reference      Json?
+  // Bumped on every regenerate. Workers only write results for the attempt they claimed,
+  // so a late write from an earlier run can never land on a regenerated variation.
+  attempt        Int             @default(0)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 
   @@index([jobId])
 }

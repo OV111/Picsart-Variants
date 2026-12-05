@@ -7,7 +7,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+
+import type { Video } from '@prisma/client';
 import type { Queue } from 'bullmq';
+
 import type { Env } from '../config/env.schema.js';
 import {
   UnreadableVideoError,
@@ -45,7 +48,11 @@ export class VideosService {
     };
   }
 
-  async upload(file: Express.Multer.File | undefined, trimStartSeconds = 0) {
+  async upload(
+    file: Express.Multer.File | undefined,
+    trimStartSeconds = 0,
+    trimLengthSeconds: number | null = null,
+  ): Promise<Video> {
     if (!file) {
       throw new BadRequestException(
         'A video file is required (multipart form field "file").',
@@ -57,7 +64,11 @@ export class VideosService {
     }
 
     // Probing before storing keeps broken or out-of-range files out of Cloudinary entirely.
-    const metadata = await this.probeOrReject(file, trimStartSeconds);
+    const metadata = await this.probeOrReject(
+      file,
+      trimStartSeconds,
+      trimLengthSeconds,
+    );
     const stored = await this.storage.uploadVideo(file.buffer, {
       filename: file.originalname,
       mimeType: file.mimetype,
@@ -76,6 +87,7 @@ export class VideosService {
         videoCodec: metadata.videoCodec,
         hasAudio: metadata.hasAudio,
         trimStartSeconds,
+        trimLengthSeconds,
         sizeBytes: metadata.sizeBytes ?? file.size,
         mimeType: file.mimetype,
       },
@@ -85,55 +97,21 @@ export class VideosService {
     return video;
   }
 
-  private async probeOrReject(
-    file: Express.Multer.File,
-    trimStartSeconds: number,
-  ): Promise<VideoMetadata> {
-    let metadata: VideoMetadata;
-
-    try {
-      metadata = await this.probe.probe(file.buffer, file.originalname);
-    } catch (error) {
-      if (error instanceof UnreadableVideoError) {
-        throw new BadRequestException(error.message);
-      }
-      throw error;
-    }
-
-    const problem = findVideoProblem(
-      metadata,
-      this.durationLimits,
-      trimStartSeconds,
-    );
-    if (problem) {
-      throw new BadRequestException(problem);
-    }
-
-    return metadata;
-  }
-
-  // The row is already saved as UPLOADED, so a failed enqueue must not fail the upload:
-  // the recovery sweep re-enqueues any video left in UPLOADED.
-  private async enqueueProcessing(videoId: string): Promise<void> {
-    try {
-      await this.processingQueue.add(
-        PROCESS_VIDEO_JOB,
-        { videoId },
-        { jobId: videoId },
-      );
-    } catch (error) {
-      this.logger.error(
-        `Failed to enqueue processing for video ${videoId}; recovery will retry`,
-        error instanceof Error ? error.stack : String(error),
-      );
-    }
-  }
-
-  findAll() {
+  findAll(): Promise<Video[]> {
     return this.prisma.video.findMany({
       where: { deletedAt: null },
       orderBy: { createdAt: 'desc' },
     });
+  }
+
+  async findOne(id: string): Promise<Video> {
+    const video = await this.prisma.video.findUnique({ where: { id } });
+
+    if (!video) {
+      throw new NotFoundException(`Video ${id} not found`);
+    }
+
+    return video;
   }
 
   /**
@@ -157,13 +135,49 @@ export class VideosService {
     return { count };
   }
 
-  async findOne(id: string) {
-    const video = await this.prisma.video.findUnique({ where: { id } });
+  private async probeOrReject(
+    file: Express.Multer.File,
+    trimStartSeconds: number,
+    trimLengthSeconds: number | null,
+  ): Promise<VideoMetadata> {
+    let metadata: VideoMetadata;
 
-    if (!video) {
-      throw new NotFoundException(`Video ${id} not found`);
+    try {
+      metadata = await this.probe.probe(file.buffer, file.originalname);
+    } catch (error) {
+      if (error instanceof UnreadableVideoError) {
+        throw new BadRequestException(error.message);
+      }
+      throw error;
     }
 
-    return video;
+    const problem = findVideoProblem(
+      metadata,
+      this.durationLimits,
+      trimStartSeconds,
+      trimLengthSeconds,
+    );
+    if (problem) {
+      throw new BadRequestException(problem);
+    }
+
+    return metadata;
+  }
+
+  // The row is already saved as UPLOADED, so a failed enqueue must not fail the upload:
+  // the recovery sweep re-enqueues any video left in UPLOADED.
+  private async enqueueProcessing(videoId: string): Promise<void> {
+    try {
+      await this.processingQueue.add(
+        PROCESS_VIDEO_JOB,
+        { videoId },
+        { jobId: videoId },
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to enqueue processing for video ${videoId}; recovery will retry`,
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
   }
 }

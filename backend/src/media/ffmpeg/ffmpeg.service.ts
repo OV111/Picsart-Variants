@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common';
 import { spawn } from 'node:child_process';
+
+import { Injectable } from '@nestjs/common';
+
 import ffmpegStatic from 'ffmpeg-static';
 
 // ffmpeg-static ships ESM typings for a CommonJS module; at runtime the default import is the path.
@@ -26,10 +28,10 @@ export class FfmpegService {
         { stdio: ['ignore', 'ignore', 'pipe'] },
       );
       let stderr = '';
-      let timedOut = false;
+      let hasTimedOut = false;
 
       const timer = setTimeout(() => {
-        timedOut = true;
+        hasTimedOut = true;
         child.kill('SIGKILL');
       }, timeoutMs);
 
@@ -46,7 +48,7 @@ export class FfmpegService {
       child.on('close', (code) => {
         clearTimeout(timer);
 
-        if (timedOut) {
+        if (hasTimedOut) {
           reject(new FfmpegError(`ffmpeg timed out after ${timeoutMs} ms`));
         } else if (code === 0) {
           resolve();

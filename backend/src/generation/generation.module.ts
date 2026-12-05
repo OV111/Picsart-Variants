@@ -1,13 +1,14 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+
 import { ProvidersModule } from '../providers/providers.module.js';
 import { StorageModule } from '../storage/storage.module.js';
+import { GenerationRecoveryScheduler } from './generation-recovery.scheduler.js';
+import { GenerationRecoveryService } from './generation-recovery.service.js';
 import {
   GENERATION_JOB_OPTIONS,
   GENERATION_QUEUE,
 } from './generation.constants.js';
-import { GenerationRecoveryScheduler } from './generation-recovery.scheduler.js';
-import { GenerationRecoveryService } from './generation-recovery.service.js';
 import { GenerationProcessor } from './generation.processor.js';
 import { GenerationService } from './generation.service.js';
 import { JobStatusService } from './job-status.service.js';

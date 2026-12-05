@@ -8,6 +8,9 @@
 export type { Icon as AppIcon, IconWeight } from '@phosphor-icons/react';
 export {
   ArrowClockwiseIcon as Refresh,
+  ArrowRightIcon as ArrowRight,
+  BookmarkSimpleIcon as Bookmark,
+  CrosshairIcon as Crosshair,
   StopIcon as Stop,
   WarningCircleIcon as Warning,
   PaletteIcon as Palette,
@@ -57,10 +60,36 @@ export {
   UserIcon as User,
   VideoIcon as VideoPlay,
   XIcon as Close,
+  // Style preset tiles
+  DiamondIcon as Diamond,
+  FilmSlateIcon as FilmSlate,
+  HandGrabbingIcon as HandGrabbing,
+  LightningIcon as Lightning,
+  PackageIcon as Package,
+  ProhibitIcon as Prohibit,
+  SmileyIcon as Smiley,
+  SnowflakeIcon as Snowflake,
+  StarFourIcon as StarFour,
+  SunHorizonIcon as SunHorizon,
+  TelevisionSimpleIcon as Television,
+  YarnIcon as Yarn,
+  BookOpenIcon as BookOpen,
+  CactusIcon as Cactus,
+  CircuitryIcon as Circuitry,
+  FishIcon as Fish,
+  GameControllerIcon as GameController,
+  GhostIcon as Ghost,
+  PaintBrushBroadIcon as PaintBrushBroad,
+  PaintBrushIcon as PaintBrush,
+  PaperPlaneTiltIcon as PaperPlane,
+  PencilSimpleIcon as Pencil,
+  RocketIcon as Rocket,
+  CircleHalfTiltIcon as CircleHalfTilt,
+  FilmReelIcon as FilmReel,
+  CassetteTapeIcon as CassetteTape,
+  PlanetIcon as Planet,
+  ClockCounterClockwiseIcon as TimeMachine,
 } from '@phosphor-icons/react';
-
-// Custom: rounded sidebar toggle (Phosphor's version has square corners).
-export { SidebarToggleIcon as PanelLeft } from './SidebarToggleIcon';
 
 // Custom mode icons for the Motion transfer / Object swap tabs.
 export { MotionTransferIcon as MotionTransfer, ObjectSwapIcon as ObjectSwap } from './ModeIcons';

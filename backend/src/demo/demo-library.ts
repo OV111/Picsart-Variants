@@ -1,9 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
 import { z } from 'zod';
 
 // Names only, no folders: a manifest must not be able to point outside the demo folder.
-const fileName = z
+const demoFileNameSchema = z
   .string()
   .regex(/^[\w.-]+\.(mp4|mov|webm)$/i, 'must be a video file name in videos/');
 
@@ -14,11 +15,11 @@ const manifestSchema = z.object({
       // For the presenter: which feature the clip shows and the prompt to type.
       feature: z.string().optional(),
       prompt: z.string().optional(),
-      source: fileName,
+      source: demoFileNameSchema,
       // Other names the same clip may be uploaded under, e.g. the file as it was downloaded.
       // Only ever compared with upload names, never opened, so any name is allowed.
       aliases: z.array(z.string().min(1)).default([]),
-      results: z.array(fileName).min(1),
+      results: z.array(demoFileNameSchema).min(1),
     }),
   ),
 });
@@ -73,9 +74,9 @@ ${z.prettifyError(parsed.error)}`,
       );
     }
 
-    const videos = path.join(directory, 'videos');
+    const videosDirectory = path.join(directory, 'videos');
     const requireFile = (scenarioId: string, name: string): string => {
-      const filePath = path.join(videos, name);
+      const filePath = path.join(videosDirectory, name);
       if (!existsSync(filePath)) {
         throw new Error(`Demo scenario "${scenarioId}" is missing ${filePath}`);
       }

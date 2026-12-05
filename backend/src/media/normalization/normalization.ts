@@ -10,7 +10,8 @@ export const TARGET_FORMAT = {
   minFps: 24,
   maxFps: 60,
   fallbackFps: 30,
-  // The window starts at the upload's trim start (0 unless the user picked one).
+  // The window starts at the upload's trim start (0 unless the user picked one) and runs for
+  // the trim length the user picked, or this long.
   maxSeconds: 10,
   minSeconds: 3,
   maxBytes: 200 * 1024 * 1024,
@@ -30,6 +31,7 @@ export interface NormalizationPlan {
 export function planNormalization(
   metadata: VideoMetadata,
   startSeconds = 0,
+  lengthSeconds: number | null = null,
 ): NormalizationPlan {
   const { width, height, durationSeconds } = metadata;
 
@@ -45,15 +47,24 @@ export function planNormalization(
       `Starting at ${startSeconds.toFixed(1)} s leaves ${Math.max(remaining, 0).toFixed(1)} s of video; at least ${TARGET_FORMAT.minSeconds} s is needed.`,
     );
   }
+  if (
+    lengthSeconds !== null &&
+    (lengthSeconds < TARGET_FORMAT.minSeconds ||
+      lengthSeconds > TARGET_FORMAT.maxSeconds)
+  ) {
+    throw new UnprocessableVideoError(
+      `The picked part is ${lengthSeconds.toFixed(1)} s; it must be between ${TARGET_FORMAT.minSeconds} and ${TARGET_FORMAT.maxSeconds} s.`,
+    );
+  }
 
   // Scale so the short side is exactly 720: upscales small sources, which the model requires.
   const scale = TARGET_FORMAT.shortSide / Math.min(width, height);
   const plan = {
     startSeconds,
-    width: even(width * scale),
-    height: even(height * scale),
+    width: roundToEven(width * scale),
+    height: roundToEven(height * scale),
     fps: targetFps(metadata.fps),
-    maxSeconds: TARGET_FORMAT.maxSeconds,
+    maxSeconds: lengthSeconds ?? TARGET_FORMAT.maxSeconds,
   };
 
   if (Math.max(plan.width, plan.height) > TARGET_FORMAT.maxLongSide) {
@@ -130,6 +141,6 @@ function targetFps(fps: number | null): number {
 }
 
 // libx264 with yuv420p requires even dimensions.
-function even(value: number): number {
+function roundToEven(value: number): number {
   return Math.round(value / 2) * 2;
 }

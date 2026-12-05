@@ -4,6 +4,7 @@ import {
   MulterModule,
   type MulterModuleOptions,
 } from '@nestjs/platform-express';
+
 import type { Env } from '../config/env.schema.js';
 import { MediaModule } from '../media/media.module.js';
 import { ProcessingModule } from '../processing/processing.module.js';
@@ -20,7 +21,7 @@ import { VideosService } from './videos.service.js';
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>): MulterModuleOptions => {
         const maxMb = config.get('MAX_UPLOAD_MB', { infer: true });
-        const allowed = config
+        const allowedMimeTypes = config
           .get('ALLOWED_VIDEO_MIME', { infer: true })
           .split(',')
           .map((type) => type.trim())
@@ -29,10 +30,10 @@ import { VideosService } from './videos.service.js';
         return {
           limits: { fileSize: maxMb * 1024 * 1024 },
           fileFilter: (_request, file, callback) => {
-            if (!allowed.includes(file.mimetype)) {
+            if (!allowedMimeTypes.includes(file.mimetype)) {
               callback(
                 new BadRequestException(
-                  `Unsupported video type "${file.mimetype}". Allowed: ${allowed.join(', ')}`,
+                  `Unsupported video type "${file.mimetype}". Allowed: ${allowedMimeTypes.join(', ')}`,
                 ),
                 false,
               );

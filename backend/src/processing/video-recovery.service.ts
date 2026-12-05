@@ -1,7 +1,9 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
+
 import { VideoStatus } from '@prisma/client';
 import type { JobState, Queue } from 'bullmq';
+
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   PROCESS_VIDEO_JOB,
@@ -14,7 +16,7 @@ import {
 } from './processing.constants.js';
 import { VideoProcessingService } from './video-processing.service.js';
 
-const IN_FLIGHT: ReadonlySet<JobState | 'unknown'> = new Set([
+const IN_FLIGHT_STATES: ReadonlySet<JobState | 'unknown'> = new Set([
   'active',
   'waiting',
   'delayed',
@@ -125,7 +127,7 @@ export class VideoRecoveryService {
     const job = await this.queue.getJob(video.id);
     const state = job ? await job.getState() : undefined;
 
-    if (state && IN_FLIGHT.has(state)) {
+    if (state && IN_FLIGHT_STATES.has(state)) {
       return 'in-flight';
     }
 

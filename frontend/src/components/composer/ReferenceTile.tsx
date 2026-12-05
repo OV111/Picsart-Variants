@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Close, Refresh, Spinner } from '@/components/icons';
 import type { ReferenceImage } from '@/lib/types';
+import { cn } from 'cn';
 
 interface ReferenceTileProps {
   reference: ReferenceImage;
@@ -9,12 +10,24 @@ interface ReferenceTileProps {
   onRetry: () => void;
   /** Badge in the bottom-left corner (kind tag, "Style" label, …). */
   badge?: ReactNode;
+  /** Button in the top-left corner (save to library). */
+  action?: ReactNode;
+  /** Size classes; the tile is square. */
+  className?: string;
 }
 
-/** 48px thumbnail of an uploaded reference: spinner while uploading, red + retry on failure. */
-export function ReferenceTile({ reference, label, onRemove, onRetry, badge }: ReferenceTileProps) {
+/** Square thumbnail of an uploaded reference: spinner while uploading, red + retry on failure. */
+export function ReferenceTile({
+  reference,
+  label,
+  onRemove,
+  onRetry,
+  badge,
+  action,
+  className = 'size-12',
+}: ReferenceTileProps) {
   return (
-    <div className="group/tile relative size-12 shrink-0 overflow-hidden rounded-control border border-white/10">
+    <div className={cn('group/tile relative shrink-0 overflow-hidden rounded-control border border-white/10', className)}>
       <img src={reference.previewUrl} alt={label} className="h-full w-full object-cover" />
       {reference.status === 'uploading' && (
         <span className="absolute inset-0 grid place-items-center bg-black/60" title="Uploading…">
@@ -33,11 +46,12 @@ export function ReferenceTile({ reference, label, onRemove, onRetry, badge }: Re
         </button>
       )}
       {badge}
+      {action}
       <button
         type="button"
         aria-label={`Remove ${label}`}
         onClick={onRemove}
-        className="absolute top-0.5 right-0.5 grid size-4 place-items-center rounded-full bg-black/70 text-white opacity-0 transition-opacity duration-150 group-hover/tile:opacity-100 focus-visible:opacity-100"
+        className="absolute top-0.5 right-0.5 grid size-5 place-items-center rounded-full bg-black/70 text-white opacity-0 transition-opacity duration-150 group-hover/tile:opacity-100 focus-visible:opacity-100"
       >
         <Close className="size-2.5" />
       </button>

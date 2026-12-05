@@ -1,6 +1,8 @@
 import type { ConfigService } from '@nestjs/config';
+
 import { DelayedError, type Job, UnrecoverableError } from 'bullmq';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { GenerationProcessor } from './generation.processor.js';
 import {
   GenerationFailedError,

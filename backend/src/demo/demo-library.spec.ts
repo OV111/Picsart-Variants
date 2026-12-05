@@ -1,6 +1,8 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
+
 import { withTempDir } from '../media/temp-dir.js';
 import { DemoLibrary } from './demo-library.js';
 

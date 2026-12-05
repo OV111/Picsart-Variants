@@ -1,5 +1,6 @@
 import { VideoStatus } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
+
 import type { FrameExtractorService } from '../media/frames/frame-extractor.service.js';
 import { UnprocessableVideoError } from '../media/normalization/normalization.js';
 import type { VideoNormalizerService } from '../media/normalization/video-normalizer.service.js';
@@ -16,6 +17,7 @@ function setup() {
         url: 'https://cdn.example/original.mov',
         originalFilename: 'clip.mov',
         trimStartSeconds: 2.5,
+        trimLengthSeconds: 6,
       }),
     },
   };
@@ -83,7 +85,7 @@ describe('VideoProcessingService', () => {
       source,
     );
     expect(source).toMatch(/source\.mov$/);
-    expect(normalizer.normalize).toHaveBeenCalledWith(source, output, 2.5);
+    expect(normalizer.normalize).toHaveBeenCalledWith(source, output, 2.5, 6);
     expect(storage.putVideoFile).toHaveBeenCalledWith(
       output,
       'processed/video_1',

@@ -1,4 +1,5 @@
 import { ArrowsLeftRight, Sparkle, Stop, Warning } from '@/components/icons';
+import { getStylePreset } from '@/lib/style-presets';
 import type { Generation, Variation } from '@/lib/types';
 import { cn } from 'cn';
 
@@ -13,7 +14,7 @@ interface VariationTileProps {
   dense?: boolean;
 }
 
-export function variationStatusLabel(generation: Generation, variation: Variation): string {
+function variationStatusLabel(generation: Generation, variation: Variation): string {
   switch (variation.status) {
     case 'queued':
       return 'Queued';
@@ -99,6 +100,8 @@ export function VariationTile({ generation, variation, index, onOpen, onStop, de
 
       <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold tracking-[0.4px] text-white">
         V{index + 1}
+        {/* Names the style so Time machine results read as eras, not just V1–V3. */}
+        {variation.style && ` · ${getStylePreset(variation.style)?.name ?? variation.style}`}
       </span>
     </div>
   );

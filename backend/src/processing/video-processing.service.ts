@@ -1,6 +1,9 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { VideoStatus } from '@prisma/client';
 import path from 'node:path';
+
+import { Inject, Injectable, Logger } from '@nestjs/common';
+
+import { VideoStatus } from '@prisma/client';
+
 import { FrameExtractorService } from '../media/frames/frame-extractor.service.js';
 import { UnprocessableVideoError } from '../media/normalization/normalization.js';
 import { VideoNormalizerService } from '../media/normalization/video-normalizer.service.js';
@@ -30,6 +33,7 @@ interface SourceVideo {
   url: string;
   originalFilename: string;
   trimStartSeconds: number;
+  trimLengthSeconds: number | null;
 }
 
 @Injectable()
@@ -47,7 +51,10 @@ export class VideoProcessingService {
    * Turns an uploaded video into a model-ready asset. Throws UnprocessableVideoError when retrying
    * cannot help (the video is already marked FAILED), any other error when a retry might.
    */
-  async process(videoId: string, { attempt, maxAttempts }: ProcessingAttempt) {
+  async process(
+    videoId: string,
+    { attempt, maxAttempts }: ProcessingAttempt,
+  ): Promise<void> {
     const video = await this.claim(videoId);
 
     if (!video) {
@@ -61,9 +68,9 @@ export class VideoProcessingService {
       await this.markReady(videoId, await this.prepare(video));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      const permanent = error instanceof UnprocessableVideoError;
+      const isPermanent = error instanceof UnprocessableVideoError;
 
-      if (permanent || attempt >= maxAttempts) {
+      if (isPermanent || attempt >= maxAttempts) {
         this.logger.error(
           `Video ${videoId} failed on attempt ${attempt}/${maxAttempts}: ${message}`,
           error instanceof Error ? error.stack : undefined,
@@ -100,6 +107,7 @@ export class VideoProcessingService {
         source,
         output,
         video.trimStartSeconds,
+        video.trimLengthSeconds,
       );
       // The normalizer has verified the output is at least 3 s long.
       const duration = normalized.durationSeconds ?? 0;
@@ -151,6 +159,7 @@ export class VideoProcessingService {
         url: true,
         originalFilename: true,
         trimStartSeconds: true,
+        trimLengthSeconds: true,
       },
     });
   }

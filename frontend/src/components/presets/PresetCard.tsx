@@ -1,4 +1,5 @@
 import { MotionTransfer, ObjectSwap } from '@/components/icons';
+import { MODE_LABELS } from '@/lib/options';
 import { cn } from 'cn';
 import type { Template } from '@/lib/templates';
 
@@ -21,9 +22,11 @@ export function PresetCard({ template, onUse }: PresetCardProps) {
         template.gradient,
       )}
     >
-      <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold tracking-[0.4px] text-white uppercase">
-        <ModeIcon className="size-3" />
-        {template.mode === 'motion' ? 'Motion' : 'Swap'}
+      <span
+        title={MODE_LABELS[template.mode]}
+        className="absolute top-2 left-2 grid size-6 place-items-center rounded-full bg-black/60 text-white"
+      >
+        <ModeIcon className="size-3.5" aria-label={MODE_LABELS[template.mode]} />
       </span>
       <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 pt-8">
         <span className="line-clamp-2 text-sm font-semibold text-white">

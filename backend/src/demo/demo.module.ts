@@ -1,9 +1,11 @@
+import path from 'node:path';
+
 import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import path from 'node:path';
+
 import type { Env } from '../config/env.schema.js';
-import { DemoController } from './demo.controller.js';
 import { DemoLibrary } from './demo-library.js';
+import { DemoController } from './demo.controller.js';
 
 @Module({
   controllers: [DemoController],
@@ -12,7 +14,7 @@ import { DemoLibrary } from './demo-library.js';
       provide: DemoLibrary,
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>): DemoLibrary => {
-        // Prepared results only exist on the mock; on fal the demo prompts would promise
+        // Prepared results only exist on the mock; on a real provider the demo prompts would promise
         // results the real model never saw.
         if (config.get('GENERATION_PROVIDER', { infer: true }) !== 'mock') {
           return DemoLibrary.empty();

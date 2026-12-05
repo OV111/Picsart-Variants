@@ -24,7 +24,7 @@ Variants/
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui
 - **Backend:** NestJS, TypeScript
 - **Database:** PostgreSQL + Prisma
-- **AI:** fal.ai (video-to-video)
+- **AI:** Seedance 2.5 (BytePlus ModelArk); Kling O1 Edit via fal.ai; a mock provider for demos
 - **Storage:** Cloudinary
 - **Video processing:** FFmpeg + FFprobe
 - **HTTP:** Native Fetch API
@@ -33,72 +33,35 @@ Variants/
 
 - Node.js 20+ (tested on 22)
 - Docker (for PostgreSQL)
-- A [fal.ai](https://fal.ai) API key
+- A Seedance (BytePlus ModelArk) API key — optional, the mock provider runs without one
 - A [Cloudinary](https://cloudinary.com) account
 
 ## Quick Start
 
-1. **Install dependencies**
+```bash
+npm run install:all
+npm run db:up
+cp backend/.env.example backend/.env && cp frontend/.env.example frontend/.env
+cd backend && npx prisma generate && npx prisma migrate deploy && cd ..
+npm run dev:api    # terminal 1, http://localhost:3000
+npm run dev:web    # terminal 2, http://localhost:5173
+```
 
-   ```bash
-   cd backend && npm install
-   cd ../frontend && npm install
-   ```
-
-2. **Start PostgreSQL**
-
-   ```bash
-   npm run db:up
-   ```
-
-   Database is exposed on `localhost:5433` (user/password/db: `variants`).
-
-3. **Configure environment**
-
-   ```bash
-   cp backend/.env.example backend/.env
-   cp frontend/.env.example frontend/.env
-   ```
-
-   Fill in `FAL_KEY` and the `CLOUDINARY_*` values in `backend/.env`.
-
-4. **Run** — two terminals
-
-   ```bash
-   npm run dev:api    # terminal 1 — backend (watch)
-   npm run dev:web    # terminal 2 — frontend (Vite)
-   ```
-
-   Frontend: http://localhost:5173 · API: http://localhost:3000
-
-   First clone: `npm run install:all`.
+Fill the `CLOUDINARY_*` values first. **Full guide, including how to connect Seedance and
+add a provider: [docs/SETUP.md](docs/SETUP.md).**
 
 ## Documentation
 
-- [Product spec](docs/PRODUCT.md)
-- [Pitch & product brief](docs/PITCH-BRIEF.md)
-- [Architecture](docs/ARCHITECTURE.md)
+- [Product intro](docs/SHORT_INTRO.md)
+- [Setup & connecting Seedance](docs/SETUP.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Deployment plan](docs/DEPLOYMENT.md) (Vercel + Render + Neon; configs deferred)
 
 ## Status
 
-**Stages 1–2** substantially complete, **Stage 3** (video processing infrastructure)
-in progress. Next: frame extraction + background jobs, then Stage 4 (motion transfer).
-
-Frontend: http://localhost:5173 · API: http://localhost:3000
-
-> The frontend runs in **demo generation mode** (`VITE_MOCK_GENERATION=true`) until the
-> the AI jobs API lands in Stage 6. Uploads are real; variations are simulated locally.
-
-## API (so far)
-
-| Method | Path | Description |
-|---|---|---|
-| GET | `/api/health` | Liveness + database check |
-| POST | `/api/videos` | Upload a video (multipart field `file`) |
-| GET | `/api/videos` | List uploaded videos |
-| GET | `/api/videos/:id` | Get one video |
+Upload, processing, background generation jobs (retries, cancel, recovery) and the studio UI
+are done and tested. Seedance 2.5 is wired but not yet run against the live API; see
+[docs/SETUP.md](docs/SETUP.md#seedance-limits-to-confirm-on-the-first-real-runs).
 
 > If `npm install` fails with `Cannot read properties of null (reading 'edgesOut')`,
 > use `npm install --legacy-peer-deps` (npm 11 arborist bug with the Vitest peer set).

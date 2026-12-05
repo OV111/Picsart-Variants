@@ -1,5 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import type { PrismaService } from '../prisma/prisma.service.js';
 import {
   type GenerationProvider,
@@ -14,6 +16,14 @@ import type { JobStatusService } from './job-status.service.js';
 
 const TIMEOUT_MS = 10 * 60_000;
 const FIRST_ATTEMPT = { attempt: 1, maxAttempts: 5 };
+const SETTINGS = {
+  resolution: '1080p',
+  aspect: '9:16',
+  duration: '10s',
+  variations: 1,
+  seed: 42,
+  keepAudio: true,
+};
 
 function claimed(overrides: Record<string, unknown> = {}) {
   return {
@@ -21,10 +31,16 @@ function claimed(overrides: Record<string, unknown> = {}) {
     jobId: 'job_1',
     providerJobId: null,
     submittedAt: null,
+    attempt: 0,
+    style: null,
+    styleIntensity: null,
+    prompt: null,
+    reference: null,
     job: {
       mode: 'MOTION_TRANSFER',
       model: 'kling-o1-edit',
       prompt: 'make it snow',
+      settings: SETTINGS,
       references: [
         { referenceId: 'r1', kind: 'character', url: 'https://cdn/char.png' },
         { referenceId: 'r2', kind: 'style', url: 'https://cdn/style.png' },
@@ -78,10 +94,18 @@ describe('GenerationService', () => {
     expect(step).toBe('poll-again');
     expect(provider.submit).toHaveBeenCalledWith({
       model: 'kling-o1-edit',
+      mode: 'MOTION_TRANSFER',
       prompt:
         'make it snow Match the visual style of @Image1. @Image2 is a character to feature.',
       videoUrl: 'https://cdn/processed.mp4',
       referenceImageUrls: ['https://cdn/style.png', 'https://cdn/char.png'],
+      keepAudio: true,
+      output: {
+        resolution: '1080p',
+        aspect: '9:16',
+        durationSeconds: 10,
+        seed: 42,
+      },
       sourceFilename: 'dancer.mp4',
     });
     const recordRequestId = prisma.variation.updateMany.mock.calls.find(
@@ -91,6 +115,33 @@ describe('GenerationService', () => {
       where: { id: 'var_1', providerJobId: null },
       data: { providerJobId: 'req-1' },
     });
+  });
+
+  it("passes the job's audio choice to the provider", async () => {
+    prisma.variation.findUnique.mockResolvedValue(
+      claimed({
+        job: { ...claimed().job, settings: { ...SETTINGS, keepAudio: false } },
+      }),
+    );
+
+    await service.process('var_1', FIRST_ATTEMPT);
+
+    expect(provider.submit.mock.calls[0][0].keepAudio).toBe(false);
+  });
+
+  it('keeps the sound for jobs stored before the audio setting existed', async () => {
+    prisma.variation.findUnique.mockResolvedValue(
+      claimed({
+        job: {
+          ...claimed().job,
+          settings: { ...SETTINGS, keepAudio: undefined },
+        },
+      }),
+    );
+
+    await service.process('var_1', FIRST_ATTEMPT);
+
+    expect(provider.submit.mock.calls[0][0].keepAudio).toBe(true);
   });
 
   it('tells the model to keep the rest of the scene when the job is an object swap', async () => {
@@ -146,6 +197,51 @@ describe('GenerationService', () => {
       thumbnailUrl: 'https://cdn/result.jpg',
     });
     expect(jobStatus.refresh).toHaveBeenCalledWith('job_1');
+  });
+
+  it("sends the variation's own style and prompt along with the shared prompt", async () => {
+    prisma.variation.findUnique.mockResolvedValue(
+      claimed({ style: 'noir', styleIntensity: 'full', prompt: 'at night' }),
+    );
+
+    await service.process('var_1', FIRST_ATTEMPT);
+
+    expect(provider.submit.mock.calls[0][0].prompt).toMatch(
+      /^make it snow at night Transform the entire scene completely into this style: black and white film noir/,
+    );
+  });
+
+  it('writes only to the attempt it claimed, so a late result cannot land on a regenerated variation', async () => {
+    prisma.variation.findUnique.mockResolvedValue(
+      claimed({ attempt: 2, providerJobId: 'req-1', submittedAt: new Date() }),
+    );
+    provider.getStatus.mockResolvedValue({
+      state: 'succeeded',
+      videoUrl: 'https://fal.media/out.mp4',
+    });
+
+    await service.process('var_1', FIRST_ATTEMPT);
+
+    expect(updatesWith('SUCCEEDED')[0][0].where).toMatchObject({
+      id: 'var_1',
+      attempt: 2,
+    });
+    // A new key per attempt: the regenerated video gets a URL no browser has cached.
+    expect(storage.putVideoFile.mock.calls[0][1]).toBe('generations/var_1-r2');
+  });
+
+  it('fails only the attempt it claimed', async () => {
+    prisma.variation.findUnique.mockResolvedValue(
+      claimed({ attempt: 1, providerJobId: 'req-1', submittedAt: new Date() }),
+    );
+    provider.getStatus.mockResolvedValue({ state: 'failed', error: 'nope' });
+
+    await service.process('var_1', FIRST_ATTEMPT).catch(() => undefined);
+
+    expect(updatesWith('FAILED')[0][0].where).toMatchObject({
+      id: 'var_1',
+      attempt: 1,
+    });
   });
 
   it('fails permanently when the provider reports a failed generation', async () => {

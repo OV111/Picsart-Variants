@@ -1,10 +1,14 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { v2 as cloudinary, type UploadApiResponse } from 'cloudinary';
 import { createWriteStream } from 'node:fs';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream } from 'node:stream/web';
+
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
+import { v2 as cloudinary, type UploadApiResponse } from 'cloudinary';
+
+import type { Env } from '../config/env.schema.js';
 import type {
   StorageService,
   StoredVideo,
@@ -16,16 +20,15 @@ const TRANSFER_TIMEOUT_MS = 2 * 60_000;
 @Injectable()
 export class CloudinaryStorageService implements StorageService {
   private readonly folder: string;
-  private readonly configured: boolean;
+  private readonly isConfigured: boolean;
 
-  constructor(private readonly config: ConfigService) {
-    const cloudName = this.config.get<string>('CLOUDINARY_CLOUD_NAME');
-    const apiKey = this.config.get<string>('CLOUDINARY_API_KEY');
-    const apiSecret = this.config.get<string>('CLOUDINARY_API_SECRET');
+  constructor(config: ConfigService<Env, true>) {
+    const cloudName = config.get('CLOUDINARY_CLOUD_NAME', { infer: true });
+    const apiKey = config.get('CLOUDINARY_API_KEY', { infer: true });
+    const apiSecret = config.get('CLOUDINARY_API_SECRET', { infer: true });
 
-    this.configured = Boolean(cloudName && apiKey && apiSecret);
-    this.folder =
-      this.config.get<string>('CLOUDINARY_FOLDER') ?? 'picsart-variants';
+    this.isConfigured = Boolean(cloudName && apiKey && apiSecret);
+    this.folder = config.get('CLOUDINARY_FOLDER', { infer: true });
 
     cloudinary.config({
       cloud_name: cloudName,
@@ -112,7 +115,7 @@ export class CloudinaryStorageService implements StorageService {
   }
 
   private assertConfigured(): void {
-    if (!this.configured) {
+    if (!this.isConfigured) {
       throw new ServiceUnavailableException(
         'Cloudinary is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET.',
       );

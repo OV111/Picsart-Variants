@@ -1,5 +1,6 @@
 import type { Queue } from 'bullmq';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { GenerationRecoveryService } from './generation-recovery.service.js';
 import type { GenerationService } from './generation.service.js';
@@ -14,6 +15,7 @@ const candidate = (
   id,
   jobId: `job_of_${id}`,
   status,
+  attempt: 0,
   updatedAt: new Date('2026-12-04T11:00:00Z'),
 });
 
@@ -99,6 +101,7 @@ describe('GenerationRecoveryService', () => {
     expect(generation.markFailed).toHaveBeenCalledWith(
       'v1',
       'job_of_v1',
+      0,
       expect.stringContaining('stopped unexpectedly'),
     );
     expect(queue.add).not.toHaveBeenCalled();
@@ -149,5 +152,21 @@ describe('GenerationRecoveryService', () => {
     expect(prisma.job.findMany.mock.calls[0][0].where.variations).toEqual({
       none: { status: { in: ['PENDING', 'PROCESSING'] } },
     });
+  });
+
+  it('looks up and requeues a regenerated variation under its attempt id', async () => {
+    prisma.variation.findMany.mockResolvedValue([
+      { ...candidate('v1'), attempt: 3 },
+    ]);
+    queue.getJob.mockResolvedValue(undefined);
+
+    await service.recover(NOW);
+
+    expect(queue.getJob).toHaveBeenCalledWith('v1-r3');
+    expect(queue.add).toHaveBeenCalledWith(
+      'generate-variation',
+      { variationId: 'v1' },
+      { jobId: 'v1-r3' },
+    );
   });
 });

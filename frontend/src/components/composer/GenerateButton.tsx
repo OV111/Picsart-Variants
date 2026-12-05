@@ -50,7 +50,7 @@ export function GenerateButton({
       onClick={onClick}
       title={busy ? label : (blockedReason ?? costBreakdown)}
       aria-live="polite"
-      className="relative flex h-10 animate-in items-center gap-2 overflow-hidden rounded-[12px] bg-white px-4 text-sm font-semibold text-black transition-[background-color,opacity] duration-200 fade-in-0 zoom-in-95 hover:bg-white/90 disabled:opacity-40 data-[busy=true]:opacity-70"
+      className="relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-[14px] bg-action px-4 text-[15px] font-semibold text-black shadow-[0_8px_24px_rgba(255,71,255,0.25)] transition-[background-color,opacity,box-shadow] duration-200 enabled:hover:bg-action-hover disabled:opacity-35 disabled:shadow-none data-[busy=true]:opacity-70"
       data-busy={busy}
     >
       {busy ? (
@@ -68,7 +68,7 @@ export function GenerateButton({
       {phase === 'uploading' && uploadPercent !== null && (
         <span
           aria-hidden="true"
-          className="absolute bottom-0 left-0 h-0.5 bg-lavender transition-[width] duration-150"
+          className="absolute bottom-0 left-0 h-0.5 bg-black/40 transition-[width] duration-150"
           style={{ width: `${uploadPercent}%` }}
         />
       )}

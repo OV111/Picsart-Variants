@@ -17,7 +17,6 @@ export interface StorageService {
     options: UploadVideoOptions,
   ): Promise<StoredVideo>;
 
-  /** Streams a stored video to a local file. */
   downloadVideo(url: string, destination: string): Promise<void>;
 
   /**

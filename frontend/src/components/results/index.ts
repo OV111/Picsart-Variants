@@ -1,1 +1,2 @@
-export { VariationTile, variationStatusLabel } from './VariationTile';
+export { GenerationCard } from './GenerationCard';
+export { VariationTile } from './VariationTile';

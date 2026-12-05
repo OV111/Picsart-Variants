@@ -1,0 +1,293 @@
+import { useCallback, useState, type ReactNode } from 'react';
+import { Spinner } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { useComposer } from '@/hooks/useComposer';
+import { useCredits } from '@/hooks/useCredits';
+import { getModel, VARIATION_COUNTS } from '@/lib/options';
+import type { StudioMode } from '@/lib/types';
+import { cn } from 'cn';
+import { FormatChips } from './FormatChips';
+import { GenerateButton, type GeneratePhase } from './GenerateButton';
+import { InspireButton } from './InspireButton';
+import { ModelPicker } from './ModelPicker';
+import { ModeSwitch } from './ModeSwitch';
+import { ObjectPicker } from './ObjectPicker';
+import { ReferenceSlot } from './ReferenceSlot';
+import { SettingsPanel } from './SettingsPanel';
+import { SourceSlot } from './SourceSlot';
+import { cardClass } from './styles';
+import { StylePicker } from './StylePicker';
+import { StyleSlot } from './StyleSlot';
+import { TrimDialog } from './TrimDialog';
+
+const PROMPT_LIMIT = 500;
+const MAX_VARIATIONS = Math.max(...VARIATION_COUNTS);
+/** One line while idle, so the prompt reads as a field without eating the panel. */
+const PROMPT_CLOSED_HEIGHT = 24;
+const PROMPT_OPEN_HEIGHT = 96;
+
+const placeholders: Record<StudioMode, string> = {
+  motion: 'Describe the new look',
+  object: 'Describe what to swap in, e.g. “replace the sneakers with red boots”…',
+};
+
+interface StudioPanelProps {
+  /** Set only while the getting-started checklist is hidden. */
+  onReopenGettingStarted?: () => void;
+}
+
+/**
+ * The studio panel, top to bottom in the order the user works:
+ * mode → style → source clip → settings → references → prompt → model → Generate (pinned).
+ */
+export function StudioPanel({ onReopenGettingStarted }: StudioPanelProps) {
+  const composer = useComposer();
+  const { remaining } = useCredits();
+  const model = getModel(composer.model);
+  const [promptFocused, setPromptFocused] = useState(false);
+  const [stylesOpen, setStylesOpen] = useState(false);
+  const { styleChoice } = composer;
+  const promptOpen = Boolean(composer.prompt.trim()) || promptFocused || composer.isInspiring;
+
+  // A preset style is enough direction on its own; a prompt is then optional.
+  const hasDirection = Boolean(composer.prompt.trim()) || styleChoice.presets.length > 0;
+  const canGenerate = Boolean(
+    composer.source &&
+      hasDirection &&
+      !composer.isGenerating &&
+      !composer.isSourcePreparing &&
+      !composer.referencesUploading &&
+      !composer.referenceIssue &&
+      !composer.sourceIssue &&
+      !composer.costIssue,
+  );
+  const phase: GeneratePhase =
+    composer.isUploading || composer.referencesUploading
+      ? 'uploading'
+      : composer.isSourcePreparing
+        ? 'preparing'
+        : composer.isGenerating
+          ? 'generating'
+          : 'ready';
+  const blockedReason = !composer.source
+    ? 'Add a source video first'
+    : !hasDirection
+      ? 'Describe the change you want or pick a style'
+      : composer.isSourcePreparing
+        ? 'Your video is still being prepared'
+        : composer.referencesUploading
+          ? 'Reference images are still uploading'
+          : (composer.referenceIssue ?? composer.sourceIssue ?? composer.costIssue);
+
+  const closeStyles = useCallback(() => setStylesOpen(false), []);
+
+  const styleReference = composer.references.find((reference) => reference.kind === 'style') ?? null;
+  const elementReferences = composer.references.filter((reference) => reference.kind !== 'style');
+  const referenceRoom = composer.maxReferences - composer.references.length;
+  const source = composer.source;
+  const sourceReady = Boolean(source && (source.status ?? 'READY') === 'READY');
+
+  return (
+    <aside
+      aria-label="Studio"
+      className="flex flex-col border-white/[0.06] bg-[#151517] lg:m-2 lg:mr-0 lg:w-[400px] lg:shrink-0 lg:overflow-hidden lg:rounded-[22px] lg:border"
+    >
+      <div
+        className="flex flex-col gap-2.5 p-3 *:shrink-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        <header className="mb-6 flex h-14 items-center justify-between gap-2 pl-2">
+          <span className="truncate text-2xl font-bold tracking-tight">Picsart Variants</span>
+          {onReopenGettingStarted && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Show getting started checklist"
+              onClick={onReopenGettingStarted}
+              className="text-muted-foreground"
+            >
+             
+            </Button>
+          )}
+        </header>
+
+        <ModeSwitch value={composer.mode} onChange={composer.setMode} />
+
+        {composer.mode === 'motion' && (
+          <StyleSlot
+            choice={styleChoice}
+            upload={styleReference}
+            canUpload={referenceRoom > 0}
+            onOpen={() => setStylesOpen((open) => !open)}
+            onUpload={(file) => void composer.addReferences([file], 'style')}
+            onRemoveUpload={composer.removeReference}
+            onRetryUpload={composer.retryReference}
+          />
+        )}
+
+        <SourceSlot
+          source={composer.source}
+          isUploading={composer.isUploading}
+          uploadProgress={composer.uploadProgress}
+          onUpload={composer.uploadSource}
+          onRemove={composer.removeSource}
+          onEditTrim={composer.canEditTrim ? composer.editTrim : undefined}
+          cue={composer.sourceCue}
+          footer={
+            <FormatChips
+              model={model}
+              source={composer.source}
+              settings={composer.settings}
+              onSettingsChange={composer.setSettings}
+            />
+          }
+        />
+
+        {composer.isSourcePreparing && (
+          <Note>
+            <Spinner className="size-3.5 animate-spin" />
+            Preparing your video — Generate unlocks when it's ready.
+          </Note>
+        )}
+        {composer.sourceNotice && !composer.sourceIssue && <Note>{composer.sourceNotice}</Note>}
+        {composer.sourceIssue && <Note alert>{composer.sourceIssue}</Note>}
+
+        {composer.mode === 'object' && source && sourceReady && (
+          <ObjectPicker
+            source={source}
+            picks={composer.objectPicks}
+            references={elementReferences}
+            onAdd={composer.addObjectPick}
+            onUpdate={composer.updateObjectPick}
+            onRemove={composer.removeObjectPick}
+          />
+        )}
+
+        <ReferenceSlot
+          references={elementReferences}
+          room={referenceRoom}
+          onAdd={(files) => void composer.addReferences(files)}
+          onRemove={composer.removeReference}
+          onKindChange={composer.setReferenceKind}
+          onRetry={composer.retryReference}
+          library={composer.library}
+          onAddFromLibrary={composer.addLibraryReference}
+          onSaveToLibrary={composer.saveToLibrary}
+          onRemoveFromLibrary={composer.removeFromLibrary}
+        />
+        {composer.referenceIssue && <Note alert>{composer.referenceIssue}</Note>}
+
+        <section className={cn(cardClass, 'p-3 focus-within:border-white/20')}>
+          <div className="flex items-center gap-2 pl-1">
+            <label htmlFor="studio-prompt" className="cursor-pointer text-[15px] font-semibold">
+              Prompt
+            </label>
+            <InspireButton
+              hasPrompt={Boolean(composer.prompt.trim()) && !composer.isInspiring}
+              loading={composer.isInspiring}
+              disabled={composer.isGenerating}
+              onInspire={composer.inspire}
+            />
+          </div>
+          <textarea
+            id="studio-prompt"
+            ref={composer.promptRef}
+            value={composer.prompt}
+            onChange={(event) => composer.setPrompt(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && canGenerate) {
+                event.preventDefault();
+                composer.generate();
+              }
+            }}
+            onFocus={() => setPromptFocused(true)}
+            onBlur={() => setPromptFocused(false)}
+            maxLength={PROMPT_LIMIT}
+            style={{ height: promptOpen ? PROMPT_OPEN_HEIGHT : PROMPT_CLOSED_HEIGHT }}
+            placeholder={placeholders[composer.mode]}
+            className={cn(
+              'mt-2 block w-full resize-none bg-transparent px-1 text-sm leading-6 font-normal outline-none transition-[height] duration-200 ease-out placeholder:text-faint',
+              !promptOpen && 'cursor-text overflow-hidden',
+            )}
+          />
+          {promptOpen && (
+            <p className="px-1 text-right text-[11px] font-normal text-faint tabular-nums">
+              {composer.prompt.length}/{PROMPT_LIMIT}
+            </p>
+          )}
+        </section>
+
+        <ModelPicker model={composer.model} onChange={composer.setModel} />
+
+        <SettingsPanel
+          model={composer.model}
+          settings={composer.settings}
+          estimate={composer.estimate}
+          onSettingsChange={composer.setSettings}
+          variationCount={composer.variationCount}
+          grid={
+            composer.isGrid
+              ? {
+                  rows: composer.gridRows,
+                  columns: composer.gridColumns,
+                  cells: composer.gridCells,
+                  max: MAX_VARIATIONS,
+                  onToggle: composer.toggleGridCell,
+                }
+              : null
+          }
+          creditLimit={composer.creditLimit}
+          onCreditLimitChange={composer.setCreditLimit}
+          remaining={remaining}
+          costIssue={composer.costIssue}
+        />
+      </div>
+
+      {/* Pinned so Generate is always one glance away, however long the panel gets. */}
+      <div className="sticky bottom-0 border-t border-white/[0.06] bg-[#151517] p-3 lg:rounded-b-[22px]">
+        <GenerateButton
+          phase={phase}
+          uploadPercent={composer.isUploading ? composer.uploadProgress : null}
+          disabled={!canGenerate}
+          cost={composer.cost}
+          costBreakdown={composer.estimate.breakdown}
+          blockedReason={blockedReason}
+          onClick={composer.generate}
+        />
+        <p className="mt-2 text-center text-[11px] font-normal text-faint">
+          <span className="tabular-nums">{remaining}</span> credits left · Ctrl/⌘ + Enter to generate
+        </p>
+      </div>
+
+      <StylePicker
+        open={stylesOpen && composer.mode === 'motion'}
+        onClose={closeStyles}
+        choice={styleChoice}
+        upload={styleReference}
+        canUpload={referenceRoom > 0 || Boolean(styleReference)}
+        onUpload={(file) => void composer.addReferences([file], 'style')}
+        onRemoveUpload={composer.removeReference}
+      />
+
+      <TrimDialog
+        pending={composer.pendingTrim}
+        windowSeconds={model.maxSourceSeconds}
+        minSeconds={model.minSourceSeconds}
+        onConfirm={composer.confirmTrim}
+        onCancel={composer.cancelTrim}
+      />
+    </aside>
+  );
+}
+
+function Note({ alert = false, children }: { alert?: boolean; children: ReactNode }) {
+  return (
+    <p
+      role={alert ? 'alert' : 'status'}
+      className={cn(
+        'flex items-center gap-2 px-2 text-xs font-normal',
+        alert ? 'text-destructive' : 'text-muted-foreground',
+      )}
+    >
+      {children}
+    </p>
+  );
+}

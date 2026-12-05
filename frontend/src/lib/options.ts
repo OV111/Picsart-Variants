@@ -6,13 +6,16 @@ export const MODE_LABELS: Record<StudioMode, string> = {
 };
 
 /**
- * Generation models the backend actually supports.
+ * Generation models offered in the picker.
  * Mirror of backend/src/providers/generation-models.ts — keep ids and limits in sync.
+ * The first one is the default.
  */
 export interface ModelOption {
   /** Backend model id, sent with the job. */
   id: string;
   label: string;
+  /** Maker's logo, served from public/models. */
+  logo: string;
   /** Source clip length the provider accepts. */
   minSourceSeconds: number;
   maxSourceSeconds: number;
@@ -27,13 +30,53 @@ export interface ModelOption {
 
 export const MODELS: ModelOption[] = [
   {
+    // The default. Seedance's video edit needs at least 4 s; processing caps clips at 10 s.
+    id: 'seedance-2.5',
+    label: 'Seedance 2.5',
+    logo: '/models/seedance.svg',
+    minSourceSeconds: 4,
+    maxSourceSeconds: 10,
+    maxReferenceImages: 4,
+    controls: { resolution: true, aspect: true, duration: true, seed: true },
+  },
+  {
     id: 'kling-o1-edit',
     label: 'Kling O1 Edit',
+    logo: '/models/kling.svg',
     minSourceSeconds: 3,
     maxSourceSeconds: 10,
     maxReferenceImages: 4,
     // No resolution/aspect/duration inputs: output matches the source clip.
     // No seed is sent to the provider either, so a fixed seed would reproduce nothing.
+    controls: { resolution: false, aspect: false, duration: false, seed: false },
+  },
+  {
+    // Runs on the mock until it has a provider; limits are placeholders until then.
+    id: 'nano-banana',
+    label: 'Nano Banana',
+    logo: '/models/google.svg',
+    minSourceSeconds: 3,
+    maxSourceSeconds: 10,
+    maxReferenceImages: 4,
+    controls: { resolution: false, aspect: false, duration: false, seed: false },
+  },
+  {
+    // Like Nano Banana: runs on the mock until it has a provider; limits are placeholders.
+    id: 'kling-4.0-omni',
+    label: 'Kling 4.0 Omni',
+    logo: '/models/kling.svg',
+    minSourceSeconds: 3,
+    maxSourceSeconds: 10,
+    maxReferenceImages: 4,
+    controls: { resolution: false, aspect: false, duration: false, seed: false },
+  },
+  {
+    id: 'wan-3.0',
+    label: 'Wan 3.0',
+    logo: '/models/wan.svg',
+    minSourceSeconds: 3,
+    maxSourceSeconds: 10,
+    maxReferenceImages: 4,
     controls: { resolution: false, aspect: false, duration: false, seed: false },
   },
 ];
@@ -83,7 +126,7 @@ export const DURATIONS = ['5s', '10s'];
 
 export const VARIATION_COUNTS = [1, 2, 3, 4];
 
-export const MAX_SEED = 2_147_483_647;
+const MAX_SEED = 2_147_483_647;
 
 export function randomSeed(): number {
   return Math.floor(Math.random() * MAX_SEED);
@@ -199,7 +242,12 @@ export function estimateCost(input: {
 /** Settings worth showing for a run — skips controls the model ignores. */
 export function settingsTags(
   modelId: string,
-  settings: { resolution: string; aspect: string; duration: string; seed: number | null },
+  settings: {
+    resolution: string;
+    aspect: string;
+    duration: string;
+    keepAudio: boolean;
+  },
 ): string[] {
   const model = getModel(modelId);
   return [
@@ -207,7 +255,7 @@ export function settingsTags(
     model.controls.resolution ? settings.resolution : null,
     model.controls.aspect ? settings.aspect : null,
     model.controls.duration ? settings.duration : null,
-    model.controls.seed ? (settings.seed === null ? 'Random seed' : `Seed ${settings.seed}`) : null,
+    settings.keepAudio ? null : 'Muted',
   ].filter((tag): tag is string => tag !== null);
 }
 

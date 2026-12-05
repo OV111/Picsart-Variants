@@ -1,6 +1,7 @@
 import { VideoStatus } from '@prisma/client';
 import type { Queue } from 'bullmq';
 import { describe, expect, it, vi } from 'vitest';
+
 import type { PrismaService } from '../prisma/prisma.service.js';
 import type { VideoProcessingService } from './video-processing.service.js';
 import { VideoRecoveryService } from './video-recovery.service.js';

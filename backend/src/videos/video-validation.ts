@@ -14,6 +14,7 @@ export function findVideoProblem(
   metadata: VideoMetadata,
   { minSeconds, maxSeconds }: DurationLimits,
   trimStartSeconds = 0,
+  trimLengthSeconds: number | null = null,
 ): string | null {
   if (!metadata.hasVideoStream) {
     return 'The file has no video track.';
@@ -35,7 +36,7 @@ export function findVideoProblem(
 
   // Same rules the worker applies (aspect ratio, trim window), checked before anything is stored.
   try {
-    planNormalization(metadata, trimStartSeconds);
+    planNormalization(metadata, trimStartSeconds, trimLengthSeconds);
   } catch (error) {
     if (error instanceof UnprocessableVideoError) {
       return error.message;
