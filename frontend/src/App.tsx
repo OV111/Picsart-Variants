@@ -2,7 +2,7 @@ import type * as React from 'react';
 import { AppShell } from '@/components/layout';
 import { ComposerProvider } from '@/hooks/useComposer';
 import { CreditsProvider } from '@/hooks/useCredits';
-import { useRoute, type Route } from '@/hooks/useRoute';
+import useRoute, { type Route } from '@/hooks/useRoute';
 import { CreatePage } from '@/pages/create';
 import { ExplorePage } from '@/pages/explore';
 import { GenerationsPage } from '@/pages/generations';
@@ -15,7 +15,7 @@ const pages: Record<Route, () => React.JSX.Element> = {
   generations: GenerationsPage,
 };
 
-function App() {
+const App = () => {
   const route = useRoute();
   const Page = pages[route];
 
@@ -28,6 +28,6 @@ function App() {
       </ComposerProvider>
     </CreditsProvider>
   );
-}
+};
 
 export default App;

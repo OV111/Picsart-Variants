@@ -1,15 +1,14 @@
 import { MotionTransfer, ObjectSwap } from '@/components/icons';
 import { MODE_LABELS } from '@/lib/options';
 import { cn } from 'cn';
-import type { Template } from '@/lib/templates';
+import type { Template } from '@/lib/types';
 
 interface PresetCardProps {
   template: Template;
   onUse: (template: Template) => void;
 }
 
-/** Picsart preset card: 103×138 ratio, 16px radius, scale(1.02) on hover (off for reduced motion). */
-export function PresetCard({ template, onUse }: PresetCardProps) {
+const PresetCard = ({ template, onUse }: PresetCardProps) => {
   const ModeIcon = template.mode === 'motion' ? MotionTransfer : ObjectSwap;
 
   return (
@@ -35,4 +34,6 @@ export function PresetCard({ template, onUse }: PresetCardProps) {
       </span>
     </button>
   );
-}
+};
+
+export default PresetCard;

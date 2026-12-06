@@ -34,7 +34,6 @@ interface VariationStyleFields {
 export const OBJECT_SWAP_NO_STYLE =
   'Object swap keeps the scene as it is, so it takes no style.';
 
-/** Object swap: a click on the first frame, and the reference image that takes its place. */
 const objectPickSchema = z.object({
   // Fractions of the frame, 0–1, measured from the top left.
   x: z.number().min(0).max(1),
@@ -44,12 +43,10 @@ const objectPickSchema = z.object({
   referenceId: z.cuid().nullable().default(null),
 });
 
-/** One variation's own creative direction, on top of the job's shared prompt and references. */
 export const variationConfigSchema = z.object({
   style: z.enum(STYLE_IDS).nullable().default(null),
   styleIntensity: z.enum(STYLE_INTENSITIES).default('strong'),
   prompt: z.string().trim().max(MAX_VARIATION_PROMPT_LENGTH).default(''),
-  // The variation's own style image ("Custom Reference").
   styleReferenceId: z.cuid().nullable().default(null),
 });
 
@@ -147,7 +144,6 @@ function rejectStylesInObjectSwap(
   });
 }
 
-/** Regenerate one variation, optionally with a new direction; omitted fields keep their value. */
 export const regenerateVariationSchema = z.object({
   style: z.enum(STYLE_IDS).nullable().optional(),
   styleIntensity: z.enum(STYLE_INTENSITIES).optional(),

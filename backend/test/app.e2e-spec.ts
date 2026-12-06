@@ -6,7 +6,6 @@ import { App } from 'supertest/types.js';
 
 import { AppModule } from './../src/app.module.js';
 
-// Boots the real app (config, database, queues) and checks it answers.
 // The global /api prefix is set in main.ts, so routes here have no prefix.
 describe('App (e2e)', () => {
   let app: INestApplication<App>;

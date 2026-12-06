@@ -126,7 +126,6 @@ export class VideosService {
     return { count };
   }
 
-  /** Undo for `remove`. Idempotent in the same way. */
   async restore(ids: string[]): Promise<{ count: number }> {
     const { count } = await this.prisma.video.updateMany({
       where: { id: { in: ids }, deletedAt: { not: null } },

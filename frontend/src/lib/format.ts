@@ -1,6 +1,6 @@
-export function formatDuration(
+export const formatDuration = (
   seconds: number | null | undefined,
-): string {
+): string => {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) {
     return '—';
   }
@@ -9,17 +9,17 @@ export function formatDuration(
   const minutes = Math.floor(total / 60);
   const rest = total % 60;
   return `${minutes}:${rest.toString().padStart(2, '0')}`;
-}
+};
 
-export function formatResolution(
+export const formatResolution = (
   width: number | null | undefined,
   height: number | null | undefined,
-): string {
+): string => {
   if (!width || !height) return '—';
   return `${width} × ${height}`;
-}
+};
 
-export function formatBytes(bytes: number | null | undefined): string {
+export const formatBytes = (bytes: number | null | undefined): string => {
   if (!bytes) return '—';
   const units = ['B', 'KB', 'MB', 'GB'];
   let value = bytes;
@@ -29,9 +29,9 @@ export function formatBytes(bytes: number | null | undefined): string {
     unit += 1;
   }
   return `${value.toFixed(value < 10 && unit > 0 ? 1 : 0)} ${units[unit]}`;
-}
+};
 
-export function formatRelativeTime(iso: string): string {
+export const formatRelativeTime = (iso: string): string => {
   const seconds = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
   if (seconds < 60) return 'just now';
   const minutes = Math.round(seconds / 60);
@@ -41,13 +41,13 @@ export function formatRelativeTime(iso: string): string {
   const days = Math.round(hours / 24);
   if (days < 30) return `${days} d ago`;
   return new Date(iso).toLocaleDateString();
-}
+};
 
 /** 1920×1080 → "16:9"; snaps to common ratios within 3%, else a decimal ratio like "1.89:1". */
-export function aspectLabel(
+export const aspectLabel = (
   width: number | null | undefined,
   height: number | null | undefined,
-): string | null {
+): string | null => {
   if (!width || !height) return null;
   const ratio = width / height;
   const common: Array<[string, number]> = [
@@ -64,4 +64,4 @@ export function aspectLabel(
   // A reduced fraction of odd sizes reads as noise (848×448 → "53:28").
   const decimal = (value: number) => String(Number(value.toFixed(2)));
   return ratio >= 1 ? `${decimal(ratio)}:1` : `1:${decimal(1 / ratio)}`;
-}
+};

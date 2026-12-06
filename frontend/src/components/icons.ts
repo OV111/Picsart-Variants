@@ -60,7 +60,6 @@ export {
   UserIcon as User,
   VideoIcon as VideoPlay,
   XIcon as Close,
-  // Style preset tiles
   DiamondIcon as Diamond,
   FilmSlateIcon as FilmSlate,
   HandGrabbingIcon as HandGrabbing,
@@ -91,5 +90,4 @@ export {
   ClockCounterClockwiseIcon as TimeMachine,
 } from '@phosphor-icons/react';
 
-// Custom mode icons for the Motion transfer / Object swap tabs.
 export { MotionTransferIcon as MotionTransfer, ObjectSwapIcon as ObjectSwap } from './ModeIcons';

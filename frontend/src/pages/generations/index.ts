@@ -1,1 +1,1 @@
-export { GenerationsPage } from './GenerationsPage';
+export { default as GenerationsPage } from './GenerationsPage';

@@ -14,19 +14,19 @@ export class ApiError extends Error {
   }
 }
 
-export function parseErrorMessage(body: unknown, fallback: string): string {
+export const parseErrorMessage = (body: unknown, fallback: string): string => {
   if (body && typeof body === 'object' && 'message' in body) {
     const message = (body as { message: unknown }).message;
     if (Array.isArray(message)) return message.join(', ');
     if (typeof message === 'string') return message;
   }
   return fallback;
-}
+};
 
-export async function request<T>(
+export const request = async <T>(
   path: string,
   init?: RequestInit,
-): Promise<T> {
+): Promise<T> => {
   const headers = new Headers(init?.headers);
   if (!(init?.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -43,12 +43,12 @@ export async function request<T>(
   }
 
   return (await response.json()) as T;
-}
+};
 
-export function getErrorMessage(error: unknown): string {
+export const getErrorMessage = (error: unknown): string => {
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error) return error.message;
   return 'Something went wrong. Please try again.';
-}
+};
 
 export { baseUrl };

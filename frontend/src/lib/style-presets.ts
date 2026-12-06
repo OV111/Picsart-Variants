@@ -1,5 +1,4 @@
 import {
-  type AppIcon,
   BookOpen,
   Cactus,
   CassetteTape,
@@ -28,8 +27,7 @@ import {
   Television,
   Yarn,
 } from '@/components/icons';
-
-export type StyleMood = 'twists' | 'cozy' | 'epic' | 'funny' | 'premium' | 'retro' | 'artsy';
+import type { StyleMood, StylePreset, StyleIntensity } from '@/lib/types';
 
 export const STYLE_MOODS: { value: StyleMood; label: string }[] = [
   { value: 'twists', label: 'Twists' },
@@ -40,31 +38,6 @@ export const STYLE_MOODS: { value: StyleMood; label: string }[] = [
   { value: 'retro', label: 'Retro' },
   { value: 'artsy', label: 'Artsy' },
 ];
-
-export interface StylePreset {
-  id: string;
-  name: string;
-  /** One line shown under the name in the picker. */
-  tagline: string;
-  /**
-   * The look in words. Only the id is sent: the model's wording lives in the backend's
-   * generation/styles.ts, so keep the two in step.
-   */
-  look: string;
-  moods: StyleMood[];
-  icon: AppIcon;
-  /** Tile art until real preview frames exist. */
-  swatch: string;
-  /** The swatch is pale: the icon needs dark glass to stay visible. */
-  light?: boolean;
-  isNew?: boolean;
-  /**
-   * Changes what happens in the scene (era, day/night…) rather than how it is drawn.
-   * The backend sends its own full instruction, so intensity doesn't apply.
-   */
-  twist?: boolean;
-}
-
 export const STYLE_PRESETS: StylePreset[] = [
   {
     id: 'opposite',
@@ -328,9 +301,6 @@ export const STYLE_PRESETS: StylePreset[] = [
     swatch: 'linear-gradient(150deg, #a3e635 0%, #6b21a8 55%, #0f0a1f 100%)',
   },
 ];
-
-export type StyleIntensity = 'touch' | 'strong' | 'full';
-
 export const STYLE_INTENSITIES: { value: StyleIntensity; label: string; hint: string }[] = [
   { value: 'touch', label: 'Touch', hint: 'A hint of the style, still realistic' },
   { value: 'strong', label: 'Strong', hint: 'Clearly styled, scene still recognisable' },
@@ -340,9 +310,8 @@ export const STYLE_INTENSITIES: { value: StyleIntensity; label: string; hint: st
 /** Style Tour: one style per variation, so it can't exceed the variation cap. */
 export const MAX_TOUR_STYLES = 4;
 
-/** Time machine: the same scene in each era, one variation per stop. Today is the source itself. */
 export const TIME_MACHINE_IDS = ['era-1920s', 'era-1980s', 'era-2080'];
 
-export function getStylePreset(id: string): StylePreset | undefined {
+export const getStylePreset = (id: string): StylePreset | undefined => {
   return STYLE_PRESETS.find((preset) => preset.id === id);
-}
+};

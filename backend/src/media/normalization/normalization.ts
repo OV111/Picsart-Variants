@@ -17,7 +17,6 @@ export const TARGET_FORMAT = {
   maxBytes: 200 * 1024 * 1024,
 } as const;
 
-/** A video that will never pass, however often it is retried. */
 export class UnprocessableVideoError extends Error {}
 
 export interface NormalizationPlan {
@@ -115,7 +114,6 @@ export function normalizationArgs(
   ];
 }
 
-/** Returns why a normalized file breaks the target format, or null when it complies. */
 export function findOutputProblem(output: VideoMetadata): string | null {
   const duration = output.durationSeconds ?? 0;
   const shortSide = Math.min(output.width ?? 0, output.height ?? 0);

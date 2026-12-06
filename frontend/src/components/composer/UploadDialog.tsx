@@ -14,38 +14,37 @@ interface UploadDialogProps {
   onOpenChange: (open: boolean) => void;
   accept: string;
   multiple?: boolean;
-  /** Formats/limits line under the drop zone, e.g. "MP4, MOV or WebM". */
   hint: string;
   onFiles: (files: File[]) => void;
 }
 
-export function UploadDialog({
+const UploadDialog = ({
   open,
   onOpenChange,
   accept,
   multiple = false,
   hint,
   onFiles,
-}: UploadDialogProps) {
+}: UploadDialogProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
-  function submit(files: File[]) {
+  const submit = (files: File[]) => {
     if (!files.length) return;
     onFiles(multiple ? files : files.slice(0, 1));
     onOpenChange(false);
-  }
+  };
 
-  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     submit(Array.from(event.target.files ?? []));
     event.target.value = '';
-  }
+  };
 
-  function handleDrop(event: DragEvent<HTMLButtonElement>) {
+  const handleDrop = (event: DragEvent<HTMLButtonElement>) => {
     event.preventDefault();
     setDragging(false);
     submit(Array.from(event.dataTransfer.files ?? []));
-  }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -88,4 +87,6 @@ export function UploadDialog({
       </DialogContent>
     </Dialog>
   );
-}
+};
+
+export default UploadDialog;

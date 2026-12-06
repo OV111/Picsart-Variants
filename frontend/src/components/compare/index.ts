@@ -1,1 +1,1 @@
-export { CompareViewer } from './CompareViewer';
+export { default as CompareViewer } from './CompareViewer';

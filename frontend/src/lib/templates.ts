@@ -1,14 +1,4 @@
-import type { StudioMode } from '@/lib/types';
-
-export interface Template {
-  id: string;
-  title: string;
-  description: string;
-  prompt: string;
-  mode: StudioMode;
-  gradient: string;
-}
-
+import type { Template } from '@/lib/types';
 export const templates: Template[] = [
   {
     id: 'product-promo',

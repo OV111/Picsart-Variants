@@ -3,9 +3,9 @@ import { Close, Scissors, Spinner, VideoPlay } from '@/components/icons';
 import { cn } from 'cn';
 import { UPLOAD_MAX_SECONDS, UPLOAD_MIN_SECONDS } from '@/lib/options';
 import { type Video, videoPoster } from '@/lib/types';
-import { FrostedBubble } from './FrostedBubble';
+import FrostedBubble from './FrostedBubble';
 import { bubbleClass, cardClass, dropZoneClass } from './styles';
-import { UploadDialog } from './UploadDialog';
+import UploadDialog from './UploadDialog';
 
 interface SourceSlotProps {
   source: Video | null;
@@ -13,18 +13,14 @@ interface SourceSlotProps {
   uploadProgress: number;
   onUpload: (file: File) => void;
   onRemove: () => void;
-  /** Reopens the part picker; absent when the clip's file is not at hand (e.g. from the library). */
   onEditTrim?: () => void;
-  /** Output-format chips shown under the clip once it is added. */
   footer?: ReactNode;
-  /** Each change makes the empty slot scroll into view and glow, e.g. after Recreate. */
   cue?: number;
 }
 
 const GLOW_MS = 1600;
 
-/** The source clip: a big drop zone, then a poster preview once a video is added. */
-export function SourceSlot({
+const SourceSlot = ({
   source,
   isUploading,
   uploadProgress,
@@ -33,7 +29,7 @@ export function SourceSlot({
   onEditTrim,
   footer,
   cue = 0,
-}: SourceSlotProps) {
+}: SourceSlotProps) => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [glowing, setGlowing] = useState(false);
@@ -47,12 +43,12 @@ export function SourceSlot({
     return () => window.clearTimeout(timer);
   }, [cue]);
 
-  function handleDrop(event: DragEvent<HTMLButtonElement>) {
+  const handleDrop = (event: DragEvent<HTMLButtonElement>) => {
     event.preventDefault();
     setDragging(false);
     const file = event.dataTransfer.files?.[0];
     if (file) onUpload(file);
-  }
+  };
 
   if (source) {
     const poster = videoPoster(source);
@@ -167,13 +163,14 @@ export function SourceSlot({
       </button>
     </div>
   );
-}
+};
 
-/** Empty-slot icon: a frosted circle like the mode switch. */
-function SourceIcon() {
+const SourceIcon = () => {
   return (
     <FrostedBubble className="size-11">
       <VideoPlay className="size-5" weight="fill" />
     </FrostedBubble>
   );
-}
+};
+
+export default SourceSlot;

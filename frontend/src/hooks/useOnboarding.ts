@@ -1,43 +1,27 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
-const STORAGE_KEY = 'variants.onboarding.v1';
+// New key: people who only saw the old checklist still get the tour once.
+const STORAGE_KEY = 'variants.tour.v1';
 
-interface OnboardingState {
-  dismissed: boolean;
-  completed: boolean;
-  /** The user opened a result in the compare viewer. */
-  opened: boolean;
-}
-
-const DEFAULTS: OnboardingState = { dismissed: false, completed: false, opened: false };
-
-function readStored(): OnboardingState | null {
+const readSeen = (): boolean | null => {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== 'object' || parsed === null) return null;
-    const record = parsed as Partial<OnboardingState>;
-    return {
-      dismissed: record.dismissed === true,
-      completed: record.completed === true,
-      opened: record.opened === true,
-    };
+    return raw === null ? null : raw === 'seen';
   } catch {
     return null;
   }
-}
+};
 
-function writeStored(state: OnboardingState) {
+const writeSeen = () => {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(STORAGE_KEY, 'seen');
   } catch {
-    // Storage blocked or full: the checklist still works for this visit.
+    // Storage blocked: the tour just shows again next visit.
   }
-}
+};
 
-/** `?onboarding=reset` lets us replay the first-run flow without devtools. */
-function resetIfRequested() {
+/** `?onboarding=reset` replays the first-run tour without devtools. */
+const resetIfRequested = () => {
   const url = new URL(window.location.href);
   if (url.searchParams.get('onboarding') !== 'reset') return;
   try {
@@ -47,42 +31,33 @@ function resetIfRequested() {
   }
   url.searchParams.delete('onboarding');
   window.history.replaceState(null, '', url);
-}
+};
 
-function loadInitial() {
+const loadInitial = () => {
   resetIfRequested();
-  const stored = readStored();
-  return { state: stored ?? DEFAULTS, hasRecord: stored !== null };
-}
+  return readSeen();
+};
 
-/** First-run checklist state, kept in localStorage so it survives reloads. */
-export function useOnboarding() {
-  const [initial] = useState(loadInitial);
-  const [state, setState] = useState(initial.state);
-  const [hasRecord, setHasRecord] = useState(initial.hasRecord);
+const useOnboarding = () => {
+  const [stored] = useState(loadInitial);
+  const [seen, setSeen] = useState(stored === true);
+  const [replaying, setReplaying] = useState(false);
 
-  function update(patch: Partial<OnboardingState>) {
-    // Updater form so two marks in the same tick don't overwrite each other.
-    setState((current) => {
-      const next = { ...current, ...patch };
-      writeStored(next);
-      return next;
-    });
-    setHasRecord(true);
-  }
+  const finish = useCallback(() => {
+    writeSeen();
+    setSeen(true);
+    setReplaying(false);
+  }, []);
+  const replay = useCallback(() => setReplaying(true), []);
 
   return {
-    ...state,
+    seen,
     /** False for a first-time visitor; lets us tell them apart from returning users. */
-    hasRecord,
-    dismiss: () => update({ dismissed: true }),
-    // Reset `opened` too, or a finished checklist would complete again the moment it reopens.
-    reopen: () => update({ dismissed: false, completed: false, opened: false }),
-    markOpened: () => {
-      if (!state.opened) update({ opened: true });
-    },
-    markCompleted: () => {
-      if (!state.completed) update({ completed: true });
-    },
+    hasRecord: stored !== null,
+    replaying,
+    finish,
+    replay,
   };
-}
+};
+
+export default useOnboarding;

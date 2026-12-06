@@ -2,8 +2,8 @@ import { Popover } from '@base-ui/react/popover';
 import { useState } from 'react';
 import { Sliders } from '@/components/icons';
 import { aspectLabel } from '@/lib/format';
-import { ASPECT_RATIOS, DURATIONS, type ModelOption, RESOLUTIONS } from '@/lib/options';
-import { type ComposerSettings, type Video, videoGenerationSeconds } from '@/lib/types';
+import { ASPECT_RATIOS, DURATIONS, RESOLUTIONS } from '@/lib/options';
+import { type ComposerSettings, type Video, videoGenerationSeconds, type ModelOption } from '@/lib/types';
 import { Chips, Field } from './SettingsPanel';
 import { controlText, ghostHover, popupClass } from './styles';
 
@@ -27,9 +27,8 @@ interface FormatChipsProps {
  * Models that copy the source format (Kling O1 Edit) get a format picker for presenting
  * the product.
  */
-export function FormatChips({ model, source, settings, onSettingsChange }: FormatChipsProps) {
+const FormatChips = ({ model, source, settings, onSettingsChange }: FormatChipsProps) => {
   const { controls } = model;
-  // Nothing to show until there's a clip to read the format from.
   if (!source) return null;
   if (controls.resolution || controls.aspect || controls.duration) {
     return <SettingsPicker model={model} settings={settings} onSettingsChange={onSettingsChange} />;
@@ -37,17 +36,17 @@ export function FormatChips({ model, source, settings, onSettingsChange }: Forma
 
   // Keyed by clip so a new upload starts from that clip's own format.
   return <FormatPicker key={source.id} model={model} source={source} />;
-}
+};
 
-function SettingsPicker({
+const SettingsPicker = ({
   model,
   settings,
   onSettingsChange,
-}: Omit<FormatChipsProps, 'source'>) {
+}: Omit<FormatChipsProps, 'source'>) => {
   const { controls } = model;
-  function update(patch: Partial<ComposerSettings>) {
+  const update = (patch: Partial<ComposerSettings>) => {
     onSettingsChange({ ...settings, ...patch });
-  }
+  };
 
   const values = [
     controls.resolution ? settings.resolution : null,
@@ -96,9 +95,9 @@ function SettingsPicker({
       </Popover.Portal>
     </Popover.Root>
   );
-}
+};
 
-function ChipsTrigger({ values }: { values: string[] }) {
+const ChipsTrigger = ({ values }: { values: string[] }) => {
   return (
     <Popover.Trigger
       aria-label={`Output format: ${values.join(', ')}`}
@@ -113,9 +112,9 @@ function ChipsTrigger({ values }: { values: string[] }) {
       ))}
     </Popover.Trigger>
   );
-}
+};
 
-function FormatPicker({ model, source }: { model: ModelOption; source: Video }) {
+const FormatPicker = ({ model, source }: { model: ModelOption; source: Video }) => {
   const sourceAspect = aspectLabel(source.width, source.height);
   const [resolution, setResolution] = useState<string>(DEFAULT_RESOLUTION);
   const [aspect, setAspect] = useState<string>(
@@ -152,4 +151,6 @@ function FormatPicker({ model, source }: { model: ModelOption; source: Video }) 
       </Popover.Portal>
     </Popover.Root>
   );
-}
+};
+
+export default FormatChips;

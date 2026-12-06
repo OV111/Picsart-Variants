@@ -1,25 +1,4 @@
-import type { StudioMode, Video } from '@/lib/types';
-
-/**
- * Mock prompt assistant behind the "Inspire me" button.
- *
- * - Empty prompt  → `inspire`: a fresh idea for the current mode.
- * - Prompt typed  → `enhance`: keeps the idea, adds lighting/camera/quality detail.
- *
- * Shaped like the future `POST /api/prompts/inspire` endpoint so the real
- * LLM call can replace `requestPromptIdea` without touching the UI.
- */
-
-export type InspireAction = 'inspire' | 'enhance';
-
-export interface EnhanceDirection {
-  id: string;
-  label: string;
-  /** Style clauses the refiner weaves into the prompt for this direction. */
-  cues: string[];
-}
-
-/** "Enhance in a direction" menu. `just` = generic polish with no style push. */
+import type { StudioMode, Video, EnhanceDirection, InspireRequest, InspireResponse } from '@/lib/types';
 export const ENHANCE_DIRECTIONS: EnhanceDirection[] = [
   { id: 'just', label: 'Just enhance', cues: [] },
   { id: 'cinematic', label: 'Cinematic', cues: ['anamorphic widescreen look', 'teal-and-orange grade', 'shallow depth of field'] },
@@ -37,24 +16,6 @@ export const ENHANCE_DIRECTIONS: EnhanceDirection[] = [
   { id: 'noir', label: 'Noir', cues: ['film-noir black and white', 'hard venetian-blind shadows', 'smoky high-contrast mood'] },
   { id: 'cyberpunk', label: 'Cyberpunk', cues: ['neon cyberpunk atmosphere', 'rain-slick reflective streets', 'magenta and cyan glow'] },
 ];
-
-export interface InspireRequest {
-  mode: StudioMode;
-  prompt: string;
-  source: Video | null;
-  /** Prompts already suggested this session — avoided to keep ideas fresh. */
-  recent: string[];
-  /** Enhance only: which direction to push the prompt. Defaults to "Just enhance". */
-  directionId?: string;
-  /** Prompt prepared for this exact source (a demo clip); "Inspire me" returns it as is. */
-  scenarioPrompt?: string | null;
-}
-
-export interface InspireResponse {
-  action: InspireAction;
-  prompt: string;
-}
-
 const MOTION_STYLES = [
   'a hand-drawn anime scene with bold colors and clean ink lines',
   'a claymation short with soft fingerprints and stop-motion charm',
@@ -108,18 +69,18 @@ const FINISH = [
   'high detail, no flicker between frames',
 ];
 
-function pick<T>(items: readonly T[]): T {
+const pick = <T>(items: readonly T[]): T => {
   return items[Math.floor(Math.random() * items.length)];
-}
+};
 
-function orientationHint(source: Video | null): string | null {
+const orientationHint = (source: Video | null): string | null => {
   if (!source?.width || !source.height) return null;
   if (source.height > source.width * 1.2) return 'framed for a vertical social feed';
   if (source.width > source.height * 1.6) return 'with a widescreen cinematic feel';
   return null;
-}
+};
 
-function newIdea(mode: StudioMode, source: Video | null): string {
+const newIdea = (mode: StudioMode, source: Video | null): string => {
   const hint = orientationHint(source);
   const parts =
     mode === 'motion'
@@ -134,9 +95,9 @@ function newIdea(mode: StudioMode, source: Video | null): string {
         })();
   if (hint) parts.splice(1, 0, hint);
   return `${parts.join(', ')}.`;
-}
+};
 
-function enhance(prompt: string, source: Video | null, directionId = 'just'): string {
+const enhance = (prompt: string, source: Video | null, directionId = 'just'): string => {
   const base = prompt.trim().replace(/[.!\s]+$/, '');
   const lower = base.toLowerCase();
   const direction = ENHANCE_DIRECTIONS.find((item) => item.id === directionId);
@@ -153,13 +114,12 @@ function enhance(prompt: string, source: Video | null, directionId = 'just'): st
   if (!FINISH.some((finish) => lower.includes(finish))) extras.push(pick(FINISH));
 
   return extras.length ? `${base}, ${extras.join(', ')}.` : `${base}.`;
-}
+};
 
-/** Mock of the future AI endpoint: thinks for ~0.6–1s, then answers. */
-export async function requestPromptIdea(
+export const requestPromptIdea = async (
   request: InspireRequest,
   signal?: AbortSignal,
-): Promise<InspireResponse> {
+): Promise<InspireResponse> => {
   await new Promise<void>((resolve, reject) => {
     const timer = window.setTimeout(resolve, 600 + Math.random() * 400);
     signal?.addEventListener('abort', () => {
@@ -184,4 +144,4 @@ export async function requestPromptIdea(
     idea = newIdea(request.mode, request.source);
   }
   return { action: 'inspire', prompt: idea };
-}
+};

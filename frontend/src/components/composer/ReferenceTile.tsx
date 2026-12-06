@@ -8,16 +8,12 @@ interface ReferenceTileProps {
   label: string;
   onRemove: () => void;
   onRetry: () => void;
-  /** Badge in the bottom-left corner (kind tag, "Style" label, …). */
   badge?: ReactNode;
-  /** Button in the top-left corner (save to library). */
   action?: ReactNode;
-  /** Size classes; the tile is square. */
   className?: string;
 }
 
-/** Square thumbnail of an uploaded reference: spinner while uploading, red + retry on failure. */
-export function ReferenceTile({
+const ReferenceTile = ({
   reference,
   label,
   onRemove,
@@ -25,7 +21,7 @@ export function ReferenceTile({
   badge,
   action,
   className = 'size-12',
-}: ReferenceTileProps) {
+}: ReferenceTileProps) => {
   return (
     <div className={cn('group/tile relative shrink-0 overflow-hidden rounded-control border border-white/10', className)}>
       <img src={reference.previewUrl} alt={label} className="h-full w-full object-cover" />
@@ -57,4 +53,6 @@ export function ReferenceTile({
       </button>
     </div>
   );
-}
+};
+
+export default ReferenceTile;

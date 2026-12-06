@@ -7,7 +7,6 @@ import { cardClass } from './styles';
 interface ObjectPickerProps {
   source: Video;
   picks: ObjectPick[];
-  /** Characters-box references, in the order the box numbers them. */
   references: ReferenceImage[];
   onAdd: (x: number, y: number) => void;
   onUpdate: (id: string, patch: Partial<Pick<ObjectPick, 'label' | 'referenceId'>>) => void;
@@ -16,20 +15,16 @@ interface ObjectPickerProps {
 
 const MAX_PICKS = 4;
 
-/**
- * Object swap: click what to replace on the first frame. Each click becomes a slot,
- * named by the user and tied to a reference, e.g. "Car → Ref 1".
- */
-export function ObjectPicker({ source, picks, references, onAdd, onUpdate, onRemove }: ObjectPickerProps) {
+const ObjectPicker = ({ source, picks, references, onAdd, onUpdate, onRemove }: ObjectPickerProps) => {
   const ratio = source.width && source.height ? `${source.width} / ${source.height}` : '16 / 9';
   const full = picks.length >= MAX_PICKS;
 
-  function handleClick(event: MouseEvent<HTMLButtonElement>) {
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const clamp = (value: number) => Math.min(1, Math.max(0, value));
     onAdd(clamp((event.clientX - rect.left) / rect.width), clamp((event.clientY - rect.top) / rect.height));
-  }
+  };
 
   return (
     <section className={cn(cardClass, 'p-3')} aria-label="Objects to swap">
@@ -123,4 +118,6 @@ export function ObjectPicker({ source, picks, references, onAdd, onUpdate, onRem
       )}
     </section>
   );
-}
+};
+
+export default ObjectPicker;

@@ -9,8 +9,7 @@ interface ModelPickerProps {
   onChange: (modelId: string) => void;
 }
 
-/** Model row under the prompt, with each model's limits in the list. */
-export function ModelPicker({ model, onChange }: ModelPickerProps) {
+const ModelPicker = ({ model, onChange }: ModelPickerProps) => {
   const current = getModel(model);
 
   return (
@@ -65,4 +64,6 @@ export function ModelPicker({ model, onChange }: ModelPickerProps) {
       </Popover.Portal>
     </Popover.Root>
   );
-}
+};
+
+export default ModelPicker;

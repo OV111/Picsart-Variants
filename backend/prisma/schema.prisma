@@ -1,6 +1,3 @@
-// Picsart Variants — Prisma schema
-// Docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -15,7 +12,6 @@ enum JobStatus {
   PROCESSING
   SUCCEEDED
   FAILED
-  // Stopped by the user; anything that already finished is kept.
   CANCELED
 }
 
@@ -46,7 +42,6 @@ enum VariationStatus {
   PROCESSING
   SUCCEEDED
   FAILED
-  // Stopped by the user; anything that already finished is kept.
   CANCELED
 }
 
@@ -62,14 +57,10 @@ model Video {
   fps                      Float?
   videoCodec               String?
   hasAudio                 Boolean?
-  // Where the processed window starts in the original; the user picks it before uploading.
   trimStartSeconds         Float       @default(0)
-  // How long the processed window runs; null keeps as much as the model takes.
   trimLengthSeconds        Float?
-  // The model-ready copy produced by processing; set once status is READY.
   processedUrl             String?
   processedDurationSeconds Float?
-  // Stills of the processed video: a poster and evenly spaced samples for analysis and the UI.
   posterUrl                String?
   frameUrls                String[]    @default([])
   sizeBytes                Int?
@@ -130,11 +121,9 @@ model Variation {
   submittedAt    DateTime?
   error          String?
   metadata       Json?
-  // This variation's own creative direction, on top of the job's shared prompt and references.
   style          String?
   styleIntensity String?
   prompt         String?
-  // { referenceId, url, kind: 'style' }: a snapshot, like Job.references.
   reference      Json?
   // Bumped on every regenerate. Workers only write results for the attempt they claimed,
   // so a late write from an earlier run can never land on a regenerated variation.

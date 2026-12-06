@@ -7,30 +7,23 @@ import {
   STYLE_INTENSITIES,
   STYLE_MOODS,
   STYLE_PRESETS,
-  TIME_MACHINE_IDS,
-  type StyleMood,
-  type StylePreset,
+  TIME_MACHINE_IDS
 } from '@/lib/style-presets';
-import type { ReferenceImage } from '@/lib/types';
-import { UploadDialog } from './UploadDialog';
+import type { ReferenceImage, StyleMood, StylePreset } from '@/lib/types';
+import UploadDialog from './UploadDialog';
 import type { StyleChoice } from './useStyleChoice';
 
 interface StylePickerProps {
   open: boolean;
   onClose: () => void;
   choice: StyleChoice;
-  /** The user's own style image, if they uploaded one. */
   upload: ReferenceImage | null;
   canUpload: boolean;
   onUpload: (file: File) => void;
   onRemoveUpload: (id: string) => void;
 }
 
-/**
- * Style picker that slides out beside the studio panel (a full-screen sheet on
- * small screens). A preset and an uploaded style image are either/or.
- */
-export function StylePicker({
+const StylePicker = ({
   open,
   onClose,
   choice,
@@ -38,7 +31,7 @@ export function StylePicker({
   canUpload,
   onUpload,
   onRemoveUpload,
-}: StylePickerProps) {
+}: StylePickerProps) => {
   const [mood, setMood] = useState<StyleMood | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -58,15 +51,15 @@ export function StylePicker({
   const presets = mood ? STYLE_PRESETS.filter((preset) => preset.moods.includes(mood)) : STYLE_PRESETS;
   const nothingChosen = choice.ids.length === 0 && !upload;
 
-  function pick(id: string) {
+  const pick = (id: string) => {
     if (upload) onRemoveUpload(upload.id);
     choice.toggle(id);
-  }
+  };
 
-  function chooseNone() {
+  const chooseNone = () => {
     choice.clear();
     if (upload) onRemoveUpload(upload.id);
-  }
+  };
 
   return (
     <>
@@ -242,14 +235,13 @@ export function StylePicker({
       </div>
     </>
   );
-}
+};
 
-function sameIds(a: readonly string[], b: readonly string[]): boolean {
+const sameIds = (a: readonly string[], b: readonly string[]): boolean => {
   return a.length === b.length && a.every((id, index) => id === b[index]);
-}
+};
 
-/** One tap picks every era as a Style tour: the same scene, one variation per era. */
-function TimeMachineTile({ active, onClick }: { active: boolean; onClick: () => void }) {
+const TimeMachineTile = ({ active, onClick }: { active: boolean; onClick: () => void }) => {
   return (
     <button
       type="button"
@@ -279,16 +271,15 @@ function TimeMachineTile({ active, onClick }: { active: boolean; onClick: () => 
       )}
     </button>
   );
-}
+};
 
-function selectionLabel(choice: StyleChoice, upload: ReferenceImage | null): string {
+const selectionLabel = (choice: StyleChoice, upload: ReferenceImage | null): string => {
   if (upload) return 'Your image';
   if (choice.tour) return `${choice.ids.length}/${MAX_TOUR_STYLES} styles`;
   return choice.presets[0]?.name ?? 'No style';
-}
+};
 
-function TourSwitch({ tour, onChange }: { tour: boolean; onChange: (tour: boolean) => void }) {
-  // The default mode leads.
+const TourSwitch = ({ tour, onChange }: { tour: boolean; onChange: (tour: boolean) => void }) => {
   const options = [
     { value: true, label: 'Style tour' },
     { value: false, label: 'One style' },
@@ -318,9 +309,9 @@ function TourSwitch({ tour, onChange }: { tour: boolean; onChange: (tour: boolea
       })}
     </div>
   );
-}
+};
 
-function MoodChip({
+const MoodChip = ({
   active,
   onClick,
   children,
@@ -328,7 +319,7 @@ function MoodChip({
   active: boolean;
   onClick: () => void;
   children: string;
-}) {
+}) => {
   return (
     <button
       type="button"
@@ -345,18 +336,17 @@ function MoodChip({
       {children}
     </button>
   );
-}
+};
 
 interface PresetTileProps {
   preset: StylePreset;
-  /** Position in the selection, or -1 when not picked. */
   order: number;
   tour: boolean;
   disabled: boolean;
   onClick: () => void;
 }
 
-function PresetTile({ preset, order, tour, disabled, onClick }: PresetTileProps) {
+const PresetTile = ({ preset, order, tour, disabled, onClick }: PresetTileProps) => {
   const selected = order >= 0;
   return (
     <button
@@ -391,19 +381,18 @@ function PresetTile({ preset, order, tour, disabled, onClick }: PresetTileProps)
       )}
     </button>
   );
-}
+};
 
 interface UtilityTileProps {
   label: string;
   icon: ReactNode;
   selected: boolean;
-  /** The icon slot is an image that should fill the tile. */
   filled?: boolean;
   disabled?: boolean;
   onClick: () => void;
 }
 
-function UtilityTile({ label, icon, selected, filled, disabled, onClick }: UtilityTileProps) {
+const UtilityTile = ({ label, icon, selected, filled, disabled, onClick }: UtilityTileProps) => {
   return (
     <button
       type="button"
@@ -427,10 +416,9 @@ function UtilityTile({ label, icon, selected, filled, disabled, onClick }: Utili
       </span>
     </button>
   );
-}
+};
 
-/** Square of a style's tile art: its swatch with the style icon on frosted glass. */
-export function StyleSwatch({
+export const StyleSwatch = ({
   preset,
   className,
   style,
@@ -438,7 +426,7 @@ export function StyleSwatch({
   preset: StylePreset;
   className?: string;
   style?: CSSProperties;
-}) {
+}) => {
   const Icon = preset.icon;
   return (
     <span className={cn('grid place-items-center', className)} style={{ ...style, background: preset.swatch }}>
@@ -452,4 +440,6 @@ export function StyleSwatch({
       </span>
     </span>
   );
-}
+};
+
+export default StylePicker;

@@ -8,13 +8,11 @@ interface VariationTileProps {
   variation: Variation;
   index: number;
   onOpen: (generation: Generation, index: number) => void;
-  /** Stops the whole generation; offered while this variation is still running. */
   onStop?: (generation: Generation) => void;
-  /** Smaller text for dense grids. */
   dense?: boolean;
 }
 
-function variationStatusLabel(generation: Generation, variation: Variation): string {
+const variationStatusLabel = (generation: Generation, variation: Variation): string => {
   switch (variation.status) {
     case 'queued':
       return 'Queued';
@@ -27,10 +25,9 @@ function variationStatusLabel(generation: Generation, variation: Variation): str
     default:
       return 'Ready';
   }
-}
+};
 
-/** One result: shimmer + Stop while queued/running, error when failed, "Stopped" when canceled, playable + Compare when ready. */
-export function VariationTile({ generation, variation, index, onOpen, onStop, dense }: VariationTileProps) {
+const VariationTile = ({ generation, variation, index, onOpen, onStop, dense }: VariationTileProps) => {
   const label = variationStatusLabel(generation, variation);
   const running = variation.status === 'queued' || variation.status === 'processing';
 
@@ -105,4 +102,6 @@ export function VariationTile({ generation, variation, index, onOpen, onStop, de
       </span>
     </div>
   );
-}
+};
+
+export default VariationTile;

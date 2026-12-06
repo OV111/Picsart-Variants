@@ -16,23 +16,20 @@ import { cn } from 'cn';
 
 interface CompareViewerProps {
   generation: Generation | null;
-  /** Which variation to open on. */
   initialIndex: number;
   onClose: () => void;
   onMoreLikeThis: (generation: Generation) => boolean | Promise<boolean>;
 }
 
 const KEY_STEP = 5;
-/** Re-align the "before" video when it drifts more than this from the "after" one. */
 const MAX_DRIFT = 0.08;
 
-/** Full-screen before/after viewer: synced playback, drag handle, variation switcher. */
-export function CompareViewer({
+const CompareViewer = ({
   generation,
   initialIndex,
   onClose,
   onMoreLikeThis,
-}: CompareViewerProps) {
+}: CompareViewerProps) => {
   return (
     <Dialog.Root
       open={generation !== null}
@@ -56,14 +53,14 @@ export function CompareViewer({
       </Dialog.Portal>
     </Dialog.Root>
   );
-}
+};
 
-function ViewerBody({
+const ViewerBody = ({
   generation,
   initialIndex,
   onClose,
   onMoreLikeThis,
-}: CompareViewerProps & { generation: Generation }) {
+}: CompareViewerProps & { generation: Generation }) => {
   const [index, setIndex] = useState(initialIndex);
   const [position, setPosition] = useState(50);
   const [dragging, setDragging] = useState(false);
@@ -80,7 +77,6 @@ function ViewerBody({
   const video = generation.video;
   const ratio = video.width && video.height ? video.width / video.height : 16 / 9;
 
-  // Switching variation restarts both clips together.
   useEffect(() => {
     const before = beforeRef.current;
     const after = afterRef.current;
@@ -95,7 +91,7 @@ function ViewerBody({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index]);
 
-  function togglePlay() {
+  const togglePlay = () => {
     const before = beforeRef.current;
     const after = afterRef.current;
     if (!before || !after) return;
@@ -109,15 +105,15 @@ function ViewerBody({
       before.pause();
       setPlaying(false);
     }
-  }
+  };
 
-  function seek(seconds: number) {
+  const seek = (seconds: number) => {
     if (afterRef.current) afterRef.current.currentTime = seconds;
     if (beforeRef.current) beforeRef.current.currentTime = seconds;
     setTime(seconds);
-  }
+  };
 
-  function handleTimeUpdate() {
+  const handleTimeUpdate = () => {
     const before = beforeRef.current;
     const after = afterRef.current;
     if (!before || !after) return;
@@ -125,22 +121,22 @@ function ViewerBody({
     if (Math.abs(before.currentTime - after.currentTime) > MAX_DRIFT) {
       before.currentTime = after.currentTime;
     }
-  }
+  };
 
-  function positionFromPointer(clientX: number) {
+  const positionFromPointer = (clientX: number) => {
     const rect = stageRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0) return;
     setPosition(Math.min(100, Math.max(0, ((clientX - rect.left) / rect.width) * 100)));
-  }
+  };
 
-  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragging(true);
     positionFromPointer(event.clientX);
-  }
+  };
 
-  function handleSliderKey(event: KeyboardEvent<HTMLDivElement>) {
+  const handleSliderKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const moves: Record<string, number> = {
       ArrowLeft: -KEY_STEP,
       ArrowRight: KEY_STEP,
@@ -151,18 +147,17 @@ function ViewerBody({
       event.preventDefault();
       setPosition((current) => Math.min(100, Math.max(0, current + moves[event.key])));
     }
-  }
+  };
 
-  async function handleDownload() {
+  const handleDownload = async () => {
     if (!variation.url) return;
     setDownloading(true);
     await downloadFile(variation.url, variationFilename(generation.videoName, index));
     setDownloading(false);
-  }
+  };
 
   return (
     <>
-      {/* Header */}
       <header className="flex shrink-0 items-start gap-4 px-4 pt-4 sm:px-6">
         <div className="min-w-0 flex-1">
           <Dialog.Title className="line-clamp-2 text-base font-semibold text-white sm:line-clamp-1">
@@ -180,7 +175,6 @@ function ViewerBody({
         </Dialog.Close>
       </header>
 
-      {/* Stage */}
       <div className="flex min-h-0 flex-1 items-center justify-center px-4 py-4 sm:px-6">
         <div
           ref={stageRef}
@@ -231,7 +225,6 @@ function ViewerBody({
             After · V{index + 1}
           </span>
 
-          {/* Handle */}
           <div
             className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_12px_rgba(0,0,0,0.6)]"
             style={{ left: `${position}%` }}
@@ -253,7 +246,6 @@ function ViewerBody({
         </div>
       </div>
 
-      {/* Controls */}
       <footer className="shrink-0 px-4 pb-4 sm:px-6">
         <div className="mx-auto flex w-full max-w-4xl items-center gap-3">
           <button
@@ -283,7 +275,6 @@ function ViewerBody({
         </div>
 
         <div className="mx-auto mt-3 flex w-full max-w-4xl flex-wrap items-center justify-between gap-3">
-          {/* Variation switcher */}
           <div className="flex gap-2" role="radiogroup" aria-label="Variation">
             {generation.variations.map((item, itemIndex) => (
               <button
@@ -338,4 +329,6 @@ function ViewerBody({
       </footer>
     </>
   );
-}
+};
+
+export default CompareViewer;

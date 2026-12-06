@@ -1,29 +1,26 @@
 import { useState, type ReactNode } from 'react';
 import { ACTIVE_PILL_STYLE } from '@/components/composer/modes';
 import { History, Lightning, MotionTransfer, ObjectSwap } from '@/components/icons';
-import { featuredCases, type FeaturedCase } from '@/lib/featured';
+import { featuredCases } from '@/lib/featured';
 import { getModel, MODE_LABELS } from '@/lib/options';
 import { cn } from 'cn';
+import type { FeaturedCase, FeaturedSort } from '@/lib/types';
 
-/** Below this, chips and sorting only add noise over a handful of cards. */
 const MIN_CASES_FOR_FILTERS = 6;
 
 const ALL = 'All';
-
-type Sort = 'trending' | 'latest';
 
 interface FeaturedCasesProps {
   onUse: (featured: FeaturedCase) => void;
 }
 
-export function FeaturedCases({ onUse }: FeaturedCasesProps) {
+const FeaturedCases = ({ onUse }: FeaturedCasesProps) => {
   const [category, setCategory] = useState(ALL);
-  const [sort, setSort] = useState<Sort>('trending');
+  const [sort, setSort] = useState<FeaturedSort>('trending');
   const showFilters = featuredCases.length >= MIN_CASES_FOR_FILTERS;
 
   const categories = [ALL, ...new Set(featuredCases.map((featured) => featured.category))];
   const visible = featuredCases.filter((featured) => category === ALL || featured.category === category);
-  // featuredCases is already in curated Trending order.
   const sorted =
     sort === 'latest' ? [...visible].sort((a, b) => b.addedAt.localeCompare(a.addedAt)) : visible;
 
@@ -61,9 +58,9 @@ export function FeaturedCases({ onUse }: FeaturedCasesProps) {
       </div>
     </section>
   );
-}
+};
 
-function FeaturedCard({ featured, onUse }: { featured: FeaturedCase; onUse: FeaturedCasesProps['onUse'] }) {
+const FeaturedCard = ({ featured, onUse }: { featured: FeaturedCase; onUse: FeaturedCasesProps['onUse'] }) => {
   const ModeIcon = featured.mode === 'motion' ? MotionTransfer : ObjectSwap;
   const model = getModel(featured.model);
 
@@ -97,16 +94,15 @@ function FeaturedCard({ featured, onUse }: { featured: FeaturedCase; onUse: Feat
       </span>
       <span className="absolute inset-x-0 bottom-0 flex flex-col gap-3 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 pt-10">
         <span className="line-clamp-2 text-sm font-semibold text-white">{featured.title}</span>
-        {/* Full-width action on hover, so the whole card reads as "start from this". */}
         <span className="hidden rounded-full bg-white py-2 text-center text-xs font-semibold text-black group-hover:block group-focus-visible:block">
           Recreate
         </span>
       </span>
     </button>
   );
-}
+};
 
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+const Chip = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) => {
   return (
     <button
       type="button"
@@ -122,4 +118,6 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       {children}
     </button>
   );
-}
+};
+
+export default FeaturedCases;

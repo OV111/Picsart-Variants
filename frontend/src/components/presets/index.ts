@@ -1,1 +1,1 @@
-export { PresetCard } from './PresetCard';
+export { default as PresetCard } from './PresetCard';

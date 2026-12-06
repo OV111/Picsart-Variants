@@ -29,7 +29,6 @@ export function sampleTimestamps(
 export class FrameExtractorService {
   constructor(private readonly ffmpeg: FfmpegService) {}
 
-  /** Writes a poster and evenly spaced sample frames of `video` as JPEGs into `directory`. */
   async extract(
     video: string,
     durationSeconds: number,

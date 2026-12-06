@@ -34,7 +34,6 @@ const INSTRUCTIONS: Record<ReferenceKind, (slot: string) => string> = {
 const OBJECT_SWAP_GUARD =
   'Replace only what is described. Keep every other element of the scene, the camera and the motion exactly as in the original video.';
 
-/** What makes one variation differ from its siblings. Every field is optional. */
 export interface VariationDirection {
   style: string | null;
   styleIntensity: string | null;

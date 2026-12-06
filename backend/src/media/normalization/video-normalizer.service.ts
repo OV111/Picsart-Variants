@@ -22,10 +22,6 @@ export class VideoNormalizerService {
     private readonly probe: VideoProbeService,
   ) {}
 
-  /**
-   * Writes a model-ready copy of `input`, cut from `startSeconds` for `lengthSeconds` (the
-   * longest the model takes when null), to `output` and returns the output's metadata.
-   */
   async normalize(
     input: string,
     output: string,

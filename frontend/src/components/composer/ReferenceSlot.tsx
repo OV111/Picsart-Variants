@@ -3,18 +3,16 @@ import { Popover } from '@base-ui/react/popover';
 import { type AppIcon, Check, Library, Plus, Tag, TShirt, User } from '@/components/icons';
 import { cn } from 'cn';
 import { REFERENCE_IMAGE_TYPES, REFERENCE_KINDS } from '@/lib/options';
-import type { SavedReference } from '@/lib/reference-library';
-import type { ElementKind, ReferenceImage } from '@/lib/types';
-import { LibraryButton, SaveToLibrary } from './ReferenceLibrary';
-import { ReferenceTile } from './ReferenceTile';
-import { FrostedBubble } from './FrostedBubble';
+import type { ElementKind, ReferenceImage, SavedReference } from '@/lib/types';
+import LibraryButton from './LibraryButton';
+import SaveToLibrary from './SaveToLibrary';
+import ReferenceTile from './ReferenceTile';
+import FrostedBubble from './FrostedBubble';
 import { badgeClass, cardClass, dropZoneClass, popupClass } from './styles';
-import { UploadDialog } from './UploadDialog';
+import UploadDialog from './UploadDialog';
 
 interface ReferenceSlotProps {
-  /** Characters-box images only (no 'style'). */
   references: ReferenceImage[];
-  /** How many more images fit under the model's total cap. */
   room: number;
   onAdd: (files: File[]) => void;
   onRemove: (id: string) => void;
@@ -32,8 +30,7 @@ const KIND_ICONS: Record<ElementKind, AppIcon> = {
   clothing: TShirt,
 };
 
-/** "Add your characters, products, or clothes": a drop zone, then a grid of tagged images. */
-export function ReferenceSlot({
+const ReferenceSlot = ({
   references,
   room,
   onAdd,
@@ -44,7 +41,7 @@ export function ReferenceSlot({
   onAddFromLibrary,
   onSaveToLibrary,
   onRemoveFromLibrary,
-}: ReferenceSlotProps) {
+}: ReferenceSlotProps) => {
   const inUse = new Set(
     references.flatMap((reference) => (reference.referenceId ? [reference.referenceId] : [])),
   );
@@ -60,12 +57,12 @@ export function ReferenceSlot({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
 
-  function handleDrop(event: DragEvent<HTMLElement>) {
+  const handleDrop = (event: DragEvent<HTMLElement>) => {
     event.preventDefault();
     setDragging(false);
     const files = Array.from(event.dataTransfer.files ?? []);
     if (files.length && room > 0) onAdd(files);
-  }
+  };
 
   const dropProps = {
     onDragOver: (event: DragEvent<HTMLElement>) => {
@@ -179,10 +176,9 @@ export function ReferenceSlot({
       )}
     </div>
   );
-}
+};
 
-/** Small badge on a reference tile: shows what the image is, click to change it. */
-function KindTag({
+const KindTag = ({
   kind,
   index,
   onChange,
@@ -190,7 +186,7 @@ function KindTag({
   kind: ElementKind;
   index: number;
   onChange: (kind: ElementKind) => void;
-}) {
+}) => {
   const Icon = KIND_ICONS[kind];
   const label = REFERENCE_KINDS.find((item) => item.value === kind)?.label ?? kind;
 
@@ -237,10 +233,9 @@ function KindTag({
       </Popover.Portal>
     </Popover.Root>
   );
-}
+};
 
-/** Empty-slot icon: overlapping frosted circles for each kind. */
-function ReferenceIcon() {
+const ReferenceIcon = () => {
   return (
     <span className="flex -space-x-2.5">
       {[User, TShirt, Tag].map((Icon, index) => (
@@ -250,4 +245,6 @@ function ReferenceIcon() {
       ))}
     </span>
   );
-}
+};
+
+export default ReferenceSlot;

@@ -1,1 +1,1 @@
-export { StudioPanel } from './StudioPanel';
+export { default as StudioPanel } from './StudioPanel';

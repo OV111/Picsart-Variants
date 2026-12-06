@@ -1,18 +1,7 @@
 import { ApiError, baseUrl, parseErrorMessage } from './client';
+import type { UploadedReference } from '@/lib/types';
 
-/** A reference image stored by the backend (POST /api/references, 201). */
-export interface UploadedReference {
-  id: string;
-  url: string;
-  width: number;
-  height: number;
-}
-
-/**
- * Upload ONE reference image (multipart field "file"). Upload several in parallel.
- * 400 carries a user-facing message; 413 means over 10 MB.
- */
-export async function uploadReference(file: File, signal?: AbortSignal): Promise<UploadedReference> {
+export const uploadReference = async (file: File, signal?: AbortSignal): Promise<UploadedReference> => {
   const form = new FormData();
   form.append('file', file);
 
@@ -31,4 +20,4 @@ export async function uploadReference(file: File, signal?: AbortSignal): Promise
     throw new ApiError(parseErrorMessage(body, fallback), response.status);
   }
   return (await response.json()) as UploadedReference;
-}
+};

@@ -3,22 +3,13 @@ import { Dialog } from '@base-ui/react/dialog';
 import { Close, Pause, Play, Scissors } from '@/components/icons';
 import { formatDuration } from '@/lib/format';
 import { MIN_TRIM_WINDOW_SECONDS } from '@/lib/options';
-import { captureFrames, type LocalVideoMeta } from '@/lib/video-file';
+import { captureFrames } from '@/lib/video-file';
 import { cn } from 'cn';
-
-export interface PendingTrim {
-  file: File;
-  meta: LocalVideoMeta;
-  /** The part the clip uses now, when it is being picked again. */
-  startSeconds?: number;
-  lengthSeconds?: number | null;
-}
+import type { PendingTrim, TrimDragKind } from '@/lib/types';
 
 interface TrimDialogProps {
   pending: PendingTrim | null;
-  /** Longest part the model takes (10 s for Kling O1 Edit and Seedance 2.5). */
   windowSeconds: number;
-  /** Shortest part the model accepts. */
   minSeconds: number;
   onConfirm: (trimStartSeconds: number, trimLengthSeconds: number) => void;
   onCancel: () => void;
@@ -26,8 +17,7 @@ interface TrimDialogProps {
 
 const FRAME_COUNT = 10;
 
-/** Pick which part of a clip to use (3 s up to the model's maximum) before it is uploaded. */
-export function TrimDialog({ pending, windowSeconds, minSeconds, onConfirm, onCancel }: TrimDialogProps) {
+const TrimDialog = ({ pending, windowSeconds, minSeconds, onConfirm, onCancel }: TrimDialogProps) => {
   return (
     <Dialog.Root
       open={pending !== null}
@@ -51,9 +41,9 @@ export function TrimDialog({ pending, windowSeconds, minSeconds, onConfirm, onCa
       </Dialog.Portal>
     </Dialog.Root>
   );
-}
+};
 
-function TrimBody({
+const TrimBody = ({
   pending,
   windowSeconds,
   minSeconds,
@@ -63,7 +53,7 @@ function TrimBody({
   windowSeconds: number;
   minSeconds: number;
   onConfirm: (start: number, length: number) => void;
-}) {
+}) => {
   const { file, meta } = pending;
   const duration = meta.duration;
   const maxLength = Math.min(windowSeconds, duration);
@@ -74,7 +64,7 @@ function TrimBody({
   const length = end - start;
   const [frames, setFrames] = useState<string[]>([]);
   const [playing, setPlaying] = useState(true);
-  const [drag, setDrag] = useState<DragKind | null>(null);
+  const [drag, setDrag] = useState<TrimDragKind | null>(null);
   const [url] = useState(() => URL.createObjectURL(file));
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -91,34 +81,33 @@ function TrimBody({
     return () => controller.abort();
   }, [file]);
 
-  // Jump the preview to the part's start whenever it moves.
   useEffect(() => {
     const video = videoRef.current;
     if (video) video.currentTime = start;
   }, [start]);
 
-  function moveTo(nextStart: number) {
+  const moveTo = (nextStart: number) => {
     const clamped = clamp(nextStart, 0, duration - length);
     setRange({ start: round(clamped), end: round(clamped + length) });
-  }
+  };
 
-  function setStart(next: number) {
+  const setStart = (next: number) => {
     const value = clamp(next, Math.max(0, end - maxLength), end - minLength);
     setRange({ start: round(value), end });
-  }
+  };
 
-  function setEnd(next: number) {
+  const setEnd = (next: number) => {
     const value = clamp(next, start + minLength, Math.min(duration, start + maxLength));
     setRange({ start, end: round(value) });
-  }
+  };
 
-  function secondsAt(clientX: number) {
+  const secondsAt = (clientX: number) => {
     const rect = stripRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0) return 0;
     return ((clientX - rect.left) / rect.width) * duration;
-  }
+  };
 
-  function onGrab(kind: DragKind) {
+  const onGrab = (kind: TrimDragKind) => {
     return (event: PointerEvent<HTMLElement>) => {
       if (event.button !== 0) return;
       event.stopPropagation();
@@ -126,22 +115,21 @@ function TrimBody({
       event.currentTarget.setPointerCapture(event.pointerId);
       setDrag(kind);
     };
-  }
+  };
 
-  function onDragMove(event: PointerEvent<HTMLElement>) {
+  const onDragMove = (event: PointerEvent<HTMLElement>) => {
     if (!drag) return;
     const at = secondsAt(event.clientX);
     if (drag === 'move') moveTo(at - grabOffset.current);
     else if (drag === 'start') setStart(at);
     else setEnd(at);
-  }
+  };
 
-  /** Clicking the strip outside the part centers the part there. */
-  function onStripPointerDown(event: PointerEvent<HTMLDivElement>) {
+  const onStripPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     moveTo(secondsAt(event.clientX) - length / 2);
-  }
+  };
 
-  function keyHandler(apply: (delta: number) => void) {
+  const keyHandler = (apply: (delta: number) => void) => {
     return (event: KeyboardEvent<HTMLElement>) => {
       const step = event.shiftKey ? 2 : 0.5;
       const deltas: Record<string, number> = { ArrowLeft: -step, ArrowRight: step };
@@ -151,9 +139,9 @@ function TrimBody({
         apply(deltas[event.key]);
       }
     };
-  }
+  };
 
-  function togglePlay() {
+  const togglePlay = () => {
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
@@ -163,7 +151,7 @@ function TrimBody({
       video.pause();
       setPlaying(false);
     }
-  }
+  };
 
   const left = (start / duration) * 100;
   const width = (length / duration) * 100;
@@ -191,7 +179,6 @@ function TrimBody({
         </Dialog.Close>
       </div>
 
-      {/* Preview loops inside the chosen part */}
       <div className="relative mt-4 overflow-hidden rounded-control bg-black">
         <video
           ref={videoRef}
@@ -217,7 +204,6 @@ function TrimBody({
         </button>
       </div>
 
-      {/* Filmstrip with the draggable part */}
       <div
         ref={stripRef}
         onPointerDown={onStripPointerDown}
@@ -233,7 +219,6 @@ function TrimBody({
               ))}
         </div>
 
-        {/* Dim everything outside the part */}
         <span className="pointer-events-none absolute inset-y-0 left-0 bg-black/65" style={{ width: `${left}%` }} />
         <span
           className="pointer-events-none absolute inset-y-0 right-0 bg-black/65"
@@ -307,22 +292,21 @@ function TrimBody({
       </div>
     </>
   );
-}
+};
 
-type DragKind = 'move' | 'start' | 'end';
-
-/** The part the clip uses now, or the longest part from the start for a new clip. */
-function initialRange(pending: PendingTrim, maxLength: number) {
+const initialRange = (pending: PendingTrim, maxLength: number) => {
   const duration = pending.meta.duration;
   const start = clamp(pending.startSeconds ?? 0, 0, Math.max(0, duration - MIN_TRIM_WINDOW_SECONDS));
   const length = clamp(pending.lengthSeconds ?? maxLength, MIN_TRIM_WINDOW_SECONDS, maxLength);
   return { start: round(start), end: round(Math.min(duration, start + length)) };
-}
+};
 
-function clamp(value: number, min: number, max: number) {
+const clamp = (value: number, min: number, max: number) => {
   return Math.min(max, Math.max(min, value));
-}
+};
 
-function round(value: number) {
+const round = (value: number) => {
   return Math.round(value * 10) / 10;
-}
+};
+
+export default TrimDialog;

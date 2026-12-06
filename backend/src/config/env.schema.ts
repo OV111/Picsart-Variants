@@ -53,7 +53,6 @@ export const envSchema = z
       .int()
       .min(1_000)
       .default(5_000),
-    // How long one variation may take before we give up and stop paying attention to it.
     GENERATION_TIMEOUT_MS: z.coerce
       .number()
       .int()

@@ -52,7 +52,6 @@ export class JobsController {
     return this.jobsService.cancel(id);
   }
 
-  /** 202: the variation is queued again; 409 while it is still generating. */
   @Post(':id/variations/:variationId/regenerate')
   @HttpCode(HttpStatus.ACCEPTED)
   regenerate(
