@@ -6,7 +6,7 @@ services:
     dockerContext: .
     # Free instances sleep after 15 idle minutes and take about a minute to wake,
     # which is what someone opening a shared link would see first.
-    plan: starter
+    plan: free
     healthCheckPath: /api/health
     envVars:
       - key: GENERATION_PROVIDER
