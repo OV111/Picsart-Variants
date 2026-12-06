@@ -91,6 +91,7 @@ const ReferenceSlot = ({
           type="button"
           disabled={room === 0}
           onClick={() => setDialogOpen(true)}
+          title="Images of people, products or clothes to put in the video"
           {...dropProps}
           className={cn(dropZoneClass, 'h-40', dragging && 'dash-border-active bg-white/[0.05]')}
         >
@@ -106,6 +107,7 @@ const ReferenceSlot = ({
       {references.length === 0 && (
         <LibraryButton
           {...libraryProps}
+          hint="Reuse images you saved before"
           className="mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-[12px] bg-white/[0.04] text-xs font-semibold text-muted-foreground transition-colors duration-200 hover:bg-white/[0.08] hover:text-white disabled:opacity-40 data-[popup-open]:bg-white/[0.08] data-[popup-open]:text-white"
         >
           <Library className="size-4" />

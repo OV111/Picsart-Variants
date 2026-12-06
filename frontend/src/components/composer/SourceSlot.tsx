@@ -125,6 +125,7 @@ const SourceSlot = ({
         type="button"
         disabled={isUploading}
         onClick={() => setDialogOpen(true)}
+        title={isUploading ? undefined : 'Click to upload, or drop a video here'}
         onDragOver={(event) => {
           event.preventDefault();
           setDragging(true);

@@ -70,7 +70,9 @@ const SettingsPanel = ({
 
   return (
     <Popover.Root {...popover.root}>
-      <Popover.Trigger ref={popover.triggerRef} className={rowClass} aria-label={`Generation settings: ${summary}`}>
+      <Popover.Trigger ref={popover.triggerRef} className={rowClass} aria-label={`Generation settings: ${summary}`}
+        title="Resolution, aspect ratio, length and number of variations"
+      >
         <Sliders className="size-5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-medium text-faint">Settings</span>

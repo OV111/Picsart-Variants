@@ -9,6 +9,7 @@ interface GenerateButtonProps {
   costBreakdown: string;
   blockedReason?: string | null;
   onClick: () => void;
+  onBlockedClick?: () => void;
 }
 
 const busyLabels: Record<Exclude<GeneratePhase, 'ready'>, string> = {
@@ -25,6 +26,7 @@ const GenerateButton = ({
   costBreakdown,
   blockedReason,
   onClick,
+  onBlockedClick,
 }: GenerateButtonProps) => {
   const busy = phase !== 'ready';
   const label =
@@ -34,14 +36,17 @@ const GenerateButton = ({
         ? busyLabels[phase]
         : 'Generate';
 
+  // A blocked button stays clickable so the click can point at what's missing.
+  const blocked = !busy && disabled;
   return (
     <button
       type="button"
-      disabled={busy || disabled}
-      onClick={onClick}
+      disabled={busy}
+      aria-disabled={blocked}
+      onClick={blocked ? onBlockedClick : onClick}
       title={busy ? label : (blockedReason ?? costBreakdown)}
       aria-live="polite"
-      className="relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-[14px] bg-action px-4 text-[15px] font-semibold text-black shadow-[0_8px_24px_rgba(255,71,255,0.25)] transition-[background-color,opacity,box-shadow] duration-200 enabled:hover:bg-action-hover disabled:opacity-35 disabled:shadow-none data-[busy=true]:opacity-70"
+      className="relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-[14px] bg-action px-4 text-[15px] font-semibold text-black shadow-[0_8px_24px_rgba(255,71,255,0.25)] transition-[background-color,opacity,box-shadow] duration-200 [&:not([aria-disabled=true])]:enabled:hover:bg-action-hover aria-disabled:opacity-35 aria-disabled:shadow-none data-[busy=true]:opacity-70"
       data-busy={busy}
     >
       {busy ? (

@@ -17,6 +17,7 @@ interface LibraryButtonProps {
   onRemove: (id: string) => void;
   className: string;
   label?: string;
+  hint?: string;
   children: ReactNode;
 }
 
@@ -28,12 +29,13 @@ const LibraryButton = ({
   onRemove,
   className,
   label,
+  hint,
   children,
 }: LibraryButtonProps) => {
   const popover = useScrollClosingPopover();
   return (
     <Popover.Root {...popover.root}>
-      <Popover.Trigger ref={popover.triggerRef} disabled={disabled} aria-label={label} title={label} className={className}>
+      <Popover.Trigger ref={popover.triggerRef} disabled={disabled} aria-label={label} title={hint ?? label} className={className}>
         {children}
       </Popover.Trigger>
       <Popover.Portal>

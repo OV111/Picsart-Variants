@@ -77,6 +77,7 @@ const StyleSlot = ({
         type="button"
         onClick={onOpen}
         aria-label="Choose a style"
+        title="Pick a look for the result (optional)"
         className={cn('flex h-full min-w-0 flex-1 items-center gap-3 text-left', upload ? 'pl-2' : 'pl-3')}
       >
         {upload ? null : presets.length > 0 ? (

@@ -60,6 +60,7 @@ const FeaturedCases = ({ onUse }: FeaturedCasesProps) => {
 const FeaturedCard = ({ featured, onUse }: { featured: FeaturedCase; onUse: FeaturedCasesProps['onUse'] }) => {
   const ModeIcon = featured.mode === 'motion' ? MotionTransfer : ObjectSwap;
   const model = getModel(featured.model);
+  const [ready, setReady] = useState(false);
 
   return (
     <button
@@ -77,8 +78,11 @@ const FeaturedCard = ({ featured, onUse }: { featured: FeaturedCase; onUse: Feat
         autoPlay
         playsInline
         preload="metadata"
-        className="h-full w-full object-cover"
+        onLoadedData={() => setReady(true)}
+        onError={() => setReady(true)}
+        className={cn('h-full w-full object-cover transition-opacity duration-300', ready ? 'opacity-100' : 'opacity-0')}
       />
+      {!ready && <span aria-hidden className="absolute inset-0 animate-pulse bg-white/[0.06]" />}
       <span
         title={MODE_LABELS[featured.mode]}
         className="absolute top-3 left-3 grid size-7 place-items-center rounded-full bg-black/60 text-white"

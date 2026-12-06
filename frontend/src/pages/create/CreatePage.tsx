@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import useCompareViewer from '@/hooks/useCompareViewer';
 import useComposer from '@/hooks/useComposer';
 import useOnboarding from '@/hooks/useOnboarding';
+import BoardSkeleton from './BoardSkeleton';
 import ExploreTab from './ExploreTab';
 import type { BoardTab } from '@/lib/types';
 
@@ -55,6 +56,7 @@ const CreatePage = () => {
 
       <div className="min-w-0 flex-1 border-white/[0.06] bg-[#151517] px-4 pt-6 pb-8 sm:px-6 lg:m-2 lg:overflow-y-auto lg:rounded-[22px] lg:border lg:px-8 lg:pt-6">
         <div className="mx-auto w-full max-w-6xl">
+          {!generationsLoaded && <BoardSkeleton />}
           {generationsLoaded && (
             <Tabs value={activeTab} onValueChange={(value) => setChosenTab(value as BoardTab)} className="gap-6">
               <TabsList className="mb-5 h-9 gap-1 bg-transparent p-0">

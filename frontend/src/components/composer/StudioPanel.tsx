@@ -34,6 +34,28 @@ interface StudioPanelProps {
   onStartTour?: () => void;
 }
 
+type Missing = 'source' | 'direction';
+
+const FLASH_MS = 1600;
+
+const flashClass = (on: boolean) =>
+  cn(
+    'transition-shadow duration-300',
+    on && 'shadow-[0_0_0_2px_var(--action),0_0_28px_rgba(255,71,255,0.35)]',
+  );
+
+const useFlash = () => {
+  const [flash, setFlash] = useState<Missing | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const point = (target: Missing) => {
+    window.clearTimeout(timer.current);
+    setFlash(target);
+    timer.current = window.setTimeout(() => setFlash(null), FLASH_MS);
+  };
+  return { flash, point };
+};
+
 const StudioPanel = ({ onStartTour }: StudioPanelProps) => {
   const composer = useComposer();
   const { remaining } = useCredits();
@@ -67,7 +89,9 @@ const StudioPanel = ({ onStartTour }: StudioPanelProps) => {
   const blockedReason = !composer.source
     ? 'Add a source video first'
     : !hasDirection
-      ? 'Describe the change you want or pick a style'
+      ? composer.mode === 'motion'
+        ? 'Add a prompt or pick a style'
+        : 'Add a prompt saying what to change'
       : composer.isSourcePreparing
         ? 'Your video is still being prepared'
         : composer.referencesUploading
@@ -75,6 +99,17 @@ const StudioPanel = ({ onStartTour }: StudioPanelProps) => {
           : (composer.referenceIssue ?? composer.sourceIssue ?? composer.costIssue);
 
   const closeStyles = useCallback(() => setStylesOpen(false), []);
+
+  const missing: Missing | null = !composer.source ? 'source' : !hasDirection ? 'direction' : null;
+  const { flash, point } = useFlash();
+  const sourceRef = useRef<HTMLDivElement>(null);
+  const directionRef = useRef<HTMLDivElement>(null);
+  const pointAtMissing = () => {
+    if (!missing) return;
+    const target = missing === 'source' ? sourceRef.current : directionRef.current;
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    point(missing);
+  };
 
   const styleReference = composer.references.find((reference) => reference.kind === 'style') ?? null;
   const elementReferences = composer.references.filter((reference) => reference.kind !== 'style');
@@ -102,7 +137,7 @@ const StudioPanel = ({ onStartTour }: StudioPanelProps) => {
         </div>
 
         {composer.mode === 'motion' && (
-          <div data-tour="style">
+          <div data-tour="style" className={cn('rounded-[16px]', flashClass(flash === 'direction'))}>
             <StyleSlot
               choice={styleChoice}
               upload={styleReference}
@@ -116,6 +151,7 @@ const StudioPanel = ({ onStartTour }: StudioPanelProps) => {
         )}
 
         <div data-tour="inputs" className="flex flex-col gap-2.5">
+          <div ref={sourceRef} className={cn('rounded-[16px]', flashClass(flash === 'source'))}>
           <SourceSlot
             source={composer.source}
             isUploading={composer.isUploading}
@@ -133,6 +169,7 @@ const StudioPanel = ({ onStartTour }: StudioPanelProps) => {
               />
             }
           />
+          </div>
 
           {composer.isSourcePreparing && (
             <Note>
@@ -169,7 +206,11 @@ const StudioPanel = ({ onStartTour }: StudioPanelProps) => {
           {composer.referenceIssue && <Note alert>{composer.referenceIssue}</Note>}
         </div>
 
-        <section data-tour="prompt" className={cn(cardClass, 'p-3 focus-within:border-white/20')}>
+        <section
+          ref={directionRef}
+          data-tour="prompt"
+          className={cn(cardClass, 'p-3 focus-within:border-white/20', flashClass(flash === 'direction'))}
+        >
           <div className="flex items-center gap-2 pl-1">
             <label htmlFor="studio-prompt" className="cursor-pointer text-[15px] font-semibold">
               Prompt
@@ -252,10 +293,17 @@ const StudioPanel = ({ onStartTour }: StudioPanelProps) => {
           costBreakdown={composer.estimate.breakdown}
           blockedReason={blockedReason}
           onClick={composer.generate}
+          onBlockedClick={pointAtMissing}
         />
-        <p className="mt-2 text-center text-[11px] font-normal text-faint">
-          <span className="tabular-nums">{remaining}</span> credits left · Ctrl/⌘ + Enter to generate
-        </p>
+        {phase === 'ready' && blockedReason ? (
+          <p role="status" className="mt-2 text-center text-[11px] font-medium text-action">
+            {blockedReason}
+          </p>
+        ) : (
+          <p className="mt-2 text-center text-[11px] font-normal text-faint">
+            <span className="tabular-nums">{remaining}</span> credits left · Ctrl/⌘ + Enter to generate
+          </p>
+        )}
       </div>
 
       <StylePicker
@@ -320,6 +368,7 @@ const TourButton = ({ onClick }: { onClick: () => void }) => {
     <button
       type="button"
       aria-label="Replay the studio tour"
+      title="Replay the studio tour"
       onClick={onClick}
       onPointerEnter={() => setLit(true)}
       onPointerLeave={() => setLit(false)}

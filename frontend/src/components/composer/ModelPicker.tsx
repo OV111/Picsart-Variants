@@ -19,6 +19,7 @@ const ModelPicker = ({ model, onChange }: ModelPickerProps) => {
       <Popover.Trigger
         ref={popover.triggerRef}
         aria-label={`Model: ${current.label} — change`}
+        title={`${current.label} — click to change the model`}
         className={rowClass}
       >
         <img src={current.logo} alt="" className="size-5 shrink-0" />
