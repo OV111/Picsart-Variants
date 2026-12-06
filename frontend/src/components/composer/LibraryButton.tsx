@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Popover } from '@base-ui/react/popover';
+import useScrollClosingPopover from '@/hooks/useCloseOnScroll';
 import { Bookmark, Trash } from '@/components/icons';
 import { REFERENCE_KINDS } from '@/lib/options';
 import { popupClass } from './styles';
@@ -29,9 +30,10 @@ const LibraryButton = ({
   label,
   children,
 }: LibraryButtonProps) => {
+  const popover = useScrollClosingPopover();
   return (
-    <Popover.Root>
-      <Popover.Trigger disabled={disabled} aria-label={label} title={label} className={className}>
+    <Popover.Root {...popover.root}>
+      <Popover.Trigger ref={popover.triggerRef} disabled={disabled} aria-label={label} title={label} className={className}>
         {children}
       </Popover.Trigger>
       <Popover.Portal>

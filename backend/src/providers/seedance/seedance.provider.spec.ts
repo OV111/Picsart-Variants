@@ -126,7 +126,7 @@ describe('SeedanceProvider', () => {
 
       const body = sentBody();
       expect(body).toMatchObject({
-        omni_reference_task_type: 'reference',
+        omni_reference_task_type: 'auto',
         ratio: '9:16',
         duration: 5,
         resolution: '720p',

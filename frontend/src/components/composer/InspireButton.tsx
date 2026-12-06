@@ -1,4 +1,5 @@
 import { Popover } from '@base-ui/react/popover';
+import useScrollClosingPopover from '@/hooks/useCloseOnScroll';
 import { ChevronDown, Spinner, Wand } from '@/components/icons';
 import { ENHANCE_DIRECTIONS } from '@/lib/inspire';
 import { cn } from 'cn';
@@ -16,6 +17,7 @@ interface InspireButtonProps {
 const buttonClass = `ml-auto flex h-8 shrink-0 items-center gap-1.5 rounded-[10px] border px-2.5 ${controlText} text-inspire transition-[filter,color] duration-200 hover:text-white hover:brightness-125 disabled:opacity-40 data-[popup-open]:text-white data-[popup-open]:brightness-125`;
 
 const InspireButton = ({ hasPrompt, loading, disabled, onInspire }: InspireButtonProps) => {
+  const popover = useScrollClosingPopover();
   const icon = loading ? (
     <Spinner className="size-4 animate-spin" />
   ) : (
@@ -40,8 +42,9 @@ const InspireButton = ({ hasPrompt, loading, disabled, onInspire }: InspireButto
   }
 
   return (
-    <Popover.Root>
+    <Popover.Root {...popover.root}>
       <Popover.Trigger
+        ref={popover.triggerRef}
         disabled={disabled || loading}
         aria-label="Enhance prompt"
         title="Refine your prompt, optionally in a style direction"

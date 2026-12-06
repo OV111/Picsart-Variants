@@ -1,4 +1,5 @@
 import { Popover } from '@base-ui/react/popover';
+import useScrollClosingPopover from '@/hooks/useCloseOnScroll';
 import { Check, ChevronRight } from '@/components/icons';
 import { getModel, MODELS } from '@/lib/options';
 import { cn } from 'cn';
@@ -11,10 +12,12 @@ interface ModelPickerProps {
 
 const ModelPicker = ({ model, onChange }: ModelPickerProps) => {
   const current = getModel(model);
+  const popover = useScrollClosingPopover();
 
   return (
-    <Popover.Root>
+    <Popover.Root {...popover.root}>
       <Popover.Trigger
+        ref={popover.triggerRef}
         aria-label={`Model: ${current.label} — change`}
         className={rowClass}
       >

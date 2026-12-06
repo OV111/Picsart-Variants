@@ -45,7 +45,7 @@ import {
   storeLibrary,
 } from '@/lib/reference-library';
 import { columnOf, resolveCells, toggleCell } from '@/lib/variation-grid';
-import useStyleChoice from '@/components/composer/useStyleChoice';
+import useStyleChoice from './useStyleChoice';
 import type {
   ComposerSettings,
   ElementKind,

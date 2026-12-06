@@ -4,14 +4,15 @@ import { cn } from 'cn';
 import { REFERENCE_IMAGE_TYPES } from '@/lib/options';
 import {
   MAX_TOUR_STYLES,
+  PICKER_PRESETS,
   STYLE_INTENSITIES,
-  STYLE_MOODS,
-  STYLE_PRESETS,
-  TIME_MACHINE_IDS
+  TIME_MACHINE_IDS,
+  getStylePreset,
 } from '@/lib/style-presets';
-import type { ReferenceImage, StyleMood, StylePreset } from '@/lib/types';
+import type { ReferenceImage, StylePreset } from '@/lib/types';
+import StylePreview from './StylePreview';
 import UploadDialog from './UploadDialog';
-import type { StyleChoice } from './useStyleChoice';
+import type { StyleChoice } from '@/hooks/useStyleChoice';
 
 interface StylePickerProps {
   open: boolean;
@@ -32,7 +33,6 @@ const StylePicker = ({
   onUpload,
   onRemoveUpload,
 }: StylePickerProps) => {
-  const [mood, setMood] = useState<StyleMood | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -48,7 +48,6 @@ const StylePicker = ({
 
   if (!open) return null;
 
-  const presets = mood ? STYLE_PRESETS.filter((preset) => preset.moods.includes(mood)) : STYLE_PRESETS;
   const nothingChosen = choice.ids.length === 0 && !upload;
 
   const pick = (id: string) => {
@@ -63,11 +62,16 @@ const StylePicker = ({
 
   return (
     <>
-      {/* Dims the results; the studio panel stays usable beside the picker. */}
+      {/* Clicking anything behind the picker closes it, so settings can't change unseen. */}
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 z-40 animate-in bg-black/50 fade-in-0 duration-200 lg:left-[408px]"
+        className="fixed inset-0 z-40 animate-in bg-black/60 backdrop-blur-[2px] fade-in-0 duration-200 lg:left-[408px]"
+      />
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className="fixed inset-y-0 left-0 z-40 hidden w-[408px] animate-in bg-black/30 fade-in-0 duration-200 lg:block"
       />
 
       <div
@@ -79,6 +83,7 @@ const StylePicker = ({
       >
         <UploadDialog
           open={uploadOpen}
+          title="Upload a style image"
           onOpenChange={setUploadOpen}
           accept={REFERENCE_IMAGE_TYPES.join(',')}
           hint="One style or look image · PNG, JPG or WebP"
@@ -110,29 +115,15 @@ const StylePicker = ({
           </p>
         </div>
 
-        <div role="radiogroup" aria-label="Mood" className="flex flex-wrap gap-1.5 px-5 pt-4 pb-1">
-          <MoodChip active={mood === null} onClick={() => setMood(null)}>
-            All
-          </MoodChip>
-          {STYLE_MOODS.map((item) => (
-            <MoodChip key={item.value} active={mood === item.value} onClick={() => setMood(item.value)}>
-              {item.label}
-            </MoodChip>
-          ))}
-        </div>
-
-        {/* Keyed by mood so a new filter starts the grid from the top. */}
-        <div key={mood ?? 'all'} className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-4">
           <div className="grid grid-cols-3 gap-2.5">
-            {(mood === null || mood === 'twists') && (
-              <TimeMachineTile
-                active={sameIds(choice.ids, TIME_MACHINE_IDS)}
-                onClick={() => {
-                  if (upload) onRemoveUpload(upload.id);
-                  choice.timeMachine();
-                }}
-              />
-            )}
+            <TimeMachineTile
+              active={sameIds(choice.ids, TIME_MACHINE_IDS)}
+              onClick={() => {
+                if (upload) onRemoveUpload(upload.id);
+                choice.timeMachine();
+              }}
+            />
 
             {!choice.tour && (
               <>
@@ -159,7 +150,7 @@ const StylePicker = ({
               </>
             )}
 
-            {presets.map((preset) => {
+            {PICKER_PRESETS.map((preset) => {
               const order = choice.ids.indexOf(preset.id);
               return (
                 <PresetTile
@@ -237,35 +228,59 @@ const StylePicker = ({
   );
 };
 
+// Focus counts as hover so keyboard users see the preview play too.
+const useHover = () => {
+  const [on, setOn] = useState(false);
+  const enter = () => setOn(true);
+  const leave = () => setOn(false);
+  return {
+    on,
+    props: { onPointerEnter: enter, onPointerLeave: leave, onFocus: enter, onBlur: leave },
+  };
+};
+
 const sameIds = (a: readonly string[], b: readonly string[]): boolean => {
   return a.length === b.length && a.every((id, index) => id === b[index]);
 };
 
 const TimeMachineTile = ({ active, onClick }: { active: boolean; onClick: () => void }) => {
+  const hover = useHover();
+  const withPreview = TIME_MACHINE_IDS.every((id) => getStylePreset(id)?.preview);
   return (
     <button
       type="button"
       aria-pressed={active}
       onClick={onClick}
+      {...hover.props}
       className={cn(
-        'col-span-3 flex h-16 items-center gap-3 rounded-[14px] px-4 text-left transition-[box-shadow] duration-200',
-        'bg-[linear-gradient(100deg,#57534e_0%,#a8a29e_22%,#f472b6_50%,#38bdf8_78%,#0f172a_100%)]',
+        'relative col-span-3 flex items-center gap-3 overflow-hidden rounded-[14px] px-4 text-left transition-[box-shadow] duration-200',
+        withPreview
+          ? 'h-28 items-end pb-3'
+          : 'h-16 bg-[linear-gradient(100deg,#57534e_0%,#a8a29e_22%,#f472b6_50%,#38bdf8_78%,#0f172a_100%)]',
         active
           ? 'shadow-[0_0_0_2px_var(--action),0_8px_24px_rgba(255,71,255,0.25)]'
           : 'shadow-[0_0_0_1px_rgba(255,255,255,0.08)]',
       )}
     >
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-black/30 text-white backdrop-blur-sm">
+      {withPreview && (
+        <span className="absolute inset-0 flex gap-px">
+          {TIME_MACHINE_IDS.map((id) => (
+            <StylePreview key={id} id={id} playing={hover.on} className="relative flex-1" />
+          ))}
+          <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+        </span>
+      )}
+      <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-black/30 text-white backdrop-blur-sm">
         <TimeMachine className="size-5" weight="fill" />
       </span>
-      <span className="min-w-0 flex-1 [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]">
+      <span className="relative min-w-0 flex-1 [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]">
         <span className="block text-[14px] leading-5 font-semibold text-white">Time machine</span>
         <span className="block truncate text-[11px] font-normal text-white/85">
           Same scene in 1920s · 1980s · 2080
         </span>
       </span>
       {active && (
-        <span className="grid size-6 place-items-center rounded-full bg-action text-black">
+        <span className="relative grid size-6 place-items-center rounded-full bg-action text-black">
           <Check className="size-3.5" weight="bold" />
         </span>
       )}
@@ -311,33 +326,6 @@ const TourSwitch = ({ tour, onChange }: { tour: boolean; onChange: (tour: boolea
   );
 };
 
-const MoodChip = ({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: string;
-}) => {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={active}
-      onClick={onClick}
-      className={cn(
-        'h-8 shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors duration-200',
-        active
-          ? 'border-transparent bg-white text-black'
-          : 'border-white/10 text-muted-foreground hover:border-white/25 hover:text-white',
-      )}
-    >
-      {children}
-    </button>
-  );
-};
-
 interface PresetTileProps {
   preset: StylePreset;
   order: number;
@@ -348,6 +336,8 @@ interface PresetTileProps {
 
 const PresetTile = ({ preset, order, tour, disabled, onClick }: PresetTileProps) => {
   const selected = order >= 0;
+  const hover = useHover();
+  const media = 'absolute inset-0 transition-transform duration-300 group-hover/tile:scale-105';
   return (
     <button
       type="button"
@@ -355,6 +345,7 @@ const PresetTile = ({ preset, order, tour, disabled, onClick }: PresetTileProps)
       disabled={disabled}
       title={preset.tagline}
       onClick={onClick}
+      {...hover.props}
       className={cn(
         'group/tile relative aspect-[4/5] overflow-hidden rounded-[14px] text-left outline-offset-2 transition-[transform,box-shadow,opacity] duration-200 hover:-translate-y-0.5 disabled:opacity-35 disabled:hover:translate-y-0',
         selected
@@ -362,7 +353,11 @@ const PresetTile = ({ preset, order, tour, disabled, onClick }: PresetTileProps)
           : 'shadow-[0_0_0_1px_rgba(255,255,255,0.08)]',
       )}
     >
-      <StyleSwatch preset={preset} className="absolute inset-0 transition-transform duration-300 group-hover/tile:scale-105" />
+      {preset.preview ? (
+        <StylePreview id={preset.id} playing={hover.on} className={media} />
+      ) : (
+        <StyleSwatch preset={preset} className={media} />
+      )}
       <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2.5 pt-8 pb-2">
         <span className="block truncate text-[13px] leading-4 font-semibold text-white">{preset.name}</span>
         <span className="mt-0.5 block truncate text-[10px] leading-3 font-normal text-white/65">

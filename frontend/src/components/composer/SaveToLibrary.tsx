@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Popover } from '@base-ui/react/popover';
+import { useCloseOnScroll } from '@/hooks/useCloseOnScroll';
 import { Bookmark, Library } from '@/components/icons';
 import { cn } from 'cn';
 import { popupClass } from './styles';
@@ -15,6 +16,7 @@ const SaveToLibrary = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(defaultName);
+  const triggerRef = useCloseOnScroll(open, () => setOpen(false));
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -31,6 +33,7 @@ const SaveToLibrary = ({
       }}
     >
       <Popover.Trigger
+        ref={triggerRef}
         aria-label={saved ? 'Saved in library — rename' : 'Save to library'}
         title={saved ? 'Saved in library' : 'Save to library'}
         className={cn(

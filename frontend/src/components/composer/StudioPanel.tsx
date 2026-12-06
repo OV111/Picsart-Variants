@@ -1,6 +1,5 @@
-import { useCallback, useState, type ReactNode } from 'react';
-import { Compass, Spinner } from '@/components/icons';
-import { Button } from '@/components/ui/button';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Lightbulb, Spinner } from '@/components/icons';
 import useComposer from '@/hooks/useComposer';
 import useCredits from '@/hooks/useCredits';
 import { getModel, VARIATION_COUNTS } from '@/lib/options';
@@ -15,6 +14,7 @@ import ObjectPicker from './ObjectPicker';
 import ReferenceSlot from './ReferenceSlot';
 import SettingsPanel from './SettingsPanel';
 import SourceSlot from './SourceSlot';
+import { ACTIVE_PILL_STYLE } from './modes';
 import { cardClass } from './styles';
 import StylePicker from './StylePicker';
 import StyleSlot from './StyleSlot';
@@ -40,6 +40,7 @@ const StudioPanel = ({ onStartTour }: StudioPanelProps) => {
   const model = getModel(composer.model);
   const [promptFocused, setPromptFocused] = useState(false);
   const [stylesOpen, setStylesOpen] = useState(false);
+  const { scrollRef, atEnd } = useScrolledToEnd();
   const { styleChoice } = composer;
   const promptOpen = Boolean(composer.prompt.trim()) || promptFocused || composer.isInspiring;
 
@@ -84,23 +85,15 @@ const StudioPanel = ({ onStartTour }: StudioPanelProps) => {
   return (
     <aside
       aria-label="Studio"
-      className="flex flex-col border-white/[0.06] bg-[#151517] lg:m-2 lg:mr-0 lg:w-[400px] lg:shrink-0 lg:overflow-hidden lg:rounded-[22px] lg:border"
+      className="flex flex-col border-white/[0.06] bg-[linear-gradient(180deg,#18181b_0%,#151517_45%,#101012_100%)] lg:m-2 lg:mr-0 lg:w-[400px] lg:shrink-0 lg:overflow-hidden lg:rounded-[22px] lg:border"
     >
       <div
+        ref={scrollRef}
         className="flex flex-col gap-2.5 p-3 *:shrink-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         <header className="mb-6 flex h-14 items-center justify-between gap-2 pl-2">
           <span className="truncate text-2xl font-bold tracking-tight">Picsart Variants</span>
           {onStartTour && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label="Replay the studio tour"
-              onClick={onStartTour}
-              className="text-muted-foreground"
-            >
-              <Compass />
-              Tour
-            </Button>
+            <TourButton onClick={onStartTour} />
           )}
         </header>
 
@@ -243,7 +236,14 @@ const StudioPanel = ({ onStartTour }: StudioPanelProps) => {
       </div>
 
       {/* Pinned so Generate is always one glance away, however long the panel gets. */}
-      <div data-tour="generate" className="sticky bottom-0 border-t border-white/[0.06] bg-[#151517] p-3 lg:rounded-b-[22px]">
+      {/* No divider: the panel fades into the footer, so Generate sits on a soft shadow. */}
+      <div
+        data-tour="generate"
+        className={cn(
+          'sticky bottom-0 bg-[#101012] p-3 before:pointer-events-none before:absolute before:inset-x-0 before:-top-20 before:h-20 before:bg-gradient-to-b before:from-transparent before:to-[#101012] before:transition-opacity before:duration-200 lg:rounded-b-[22px]',
+          atEnd && 'lg:before:opacity-0',
+        )}
+      >
         <GenerateButton
           phase={phase}
           uploadPercent={composer.isUploading ? composer.uploadProgress : null}
@@ -276,6 +276,64 @@ const StudioPanel = ({ onStartTour }: StudioPanelProps) => {
         onCancel={composer.cancelTrim}
       />
     </aside>
+  );
+};
+
+/**
+ * Whether the panel is scrolled to the bottom. The fade over the Generate footer hides there,
+ * so the last row isn't dimmed and needs no extra padding to clear it.
+ */
+const useScrolledToEnd = () => {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [atEnd, setAtEnd] = useState(true);
+
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const measure = () =>
+      setAtEnd(scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 2);
+    measure();
+    scroller.addEventListener('scroll', measure, { passive: true });
+    // Content grows and shrinks (uploads, object picks, mode switch) without any scrolling.
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroller);
+    for (const child of scroller.children) observer.observe(child);
+    const mutations = new MutationObserver(() => {
+      for (const child of scroller.children) observer.observe(child);
+      measure();
+    });
+    mutations.observe(scroller, { childList: true });
+    return () => {
+      scroller.removeEventListener('scroll', measure);
+      observer.disconnect();
+      mutations.disconnect();
+    };
+  }, []);
+
+  return { scrollRef, atEnd };
+};
+
+/** On hover it wears the same frosted pill as the selected mode and the Explore tab. */
+const TourButton = ({ onClick }: { onClick: () => void }) => {
+  const [lit, setLit] = useState(false);
+  return (
+    <button
+      type="button"
+      aria-label="Replay the studio tour"
+      onClick={onClick}
+      onPointerEnter={() => setLit(true)}
+      onPointerLeave={() => setLit(false)}
+      onFocus={() => setLit(true)}
+      onBlur={() => setLit(false)}
+      style={lit ? ACTIVE_PILL_STYLE : undefined}
+      className={cn(
+        'flex h-8 items-center gap-1.5 rounded-[10px] border border-transparent px-3 text-sm font-medium transition-colors duration-200',
+        lit ? 'text-white' : 'text-muted-foreground',
+      )}
+    >
+      <Lightbulb className="size-4" />
+      Tour
+    </button>
   );
 };
 

@@ -115,9 +115,10 @@ const SourceSlot = ({
     >
       <UploadDialog
         open={dialogOpen}
+        title="Upload a video"
         onOpenChange={setDialogOpen}
         accept="video/mp4,video/quicktime,video/webm"
-        hint="MP4, MOV or WebM"
+        hint={`MP4, MOV or WebM · ${UPLOAD_MIN_SECONDS}–${UPLOAD_MAX_SECONDS} seconds`}
         onFiles={([file]) => onUpload(file)}
       />
       <button

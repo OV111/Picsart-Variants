@@ -65,13 +65,19 @@ const TrimBody = ({
   const [frames, setFrames] = useState<string[]>([]);
   const [playing, setPlaying] = useState(true);
   const [drag, setDrag] = useState<TrimDragKind | null>(null);
-  const [url] = useState(() => URL.createObjectURL(file));
+  const [url, setUrl] = useState<string>();
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const grabOffset = useRef(0);
 
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  // Created inside the effect: StrictMode runs cleanup once on mount, which would
+  // revoke a URL made in useState while the video still points at it.
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(file);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
 
   useEffect(() => {
     const controller = new AbortController();

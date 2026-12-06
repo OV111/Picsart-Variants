@@ -6,7 +6,7 @@ import type { ReferenceImage } from '@/lib/types';
 import ReferenceTile from './ReferenceTile';
 import { StyleSwatch } from './StylePicker';
 import { cardClass } from './styles';
-import type { StyleChoice } from './useStyleChoice';
+import type { StyleChoice } from '@/hooks/useStyleChoice';
 
 interface StyleSlotProps {
   choice: StyleChoice;
