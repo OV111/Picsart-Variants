@@ -53,12 +53,11 @@ const CreatePage = () => {
         onStartTour={showTour ? undefined : onboarding.replay}
       />
 
-      <div className="min-w-0 flex-1 border-white/[0.06] bg-[#151517] px-4 pt-6 pb-8 sm:px-6 lg:m-2 lg:overflow-y-auto lg:rounded-[22px] lg:border lg:px-8 lg:pt-8">
+      <div className="min-w-0 flex-1 border-white/[0.06] bg-[#151517] px-4 pt-6 pb-8 sm:px-6 lg:m-2 lg:overflow-y-auto lg:rounded-[22px] lg:border lg:px-8 lg:pt-6">
         <div className="mx-auto w-full max-w-6xl">
           {generationsLoaded && (
             <Tabs value={activeTab} onValueChange={(value) => setChosenTab(value as BoardTab)} className="gap-6">
-              {/* mb-3.5 puts the filter row below level with the studio's mode switch. */}
-              <TabsList className="mb-3 h-9 gap-1 bg-transparent p-0">
+              <TabsList className="mb-5 h-9 gap-1 bg-transparent p-0">
                 <TabsTrigger
                   value="explore"
                   className={TRIGGER_CLASS}
@@ -113,7 +112,9 @@ const CreatePage = () => {
         </div>
       </div>
 
-      {showTour && <StudioTour mode={composer.mode} onFinish={onboarding.finish} />}
+      {showTour && (
+        <StudioTour mode={composer.mode} onModeChange={composer.setMode} onFinish={onboarding.finish} />
+      )}
 
       <CompareViewer
         generation={viewer.generation}

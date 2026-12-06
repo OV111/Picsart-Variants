@@ -1,5 +1,6 @@
 import type * as React from 'react';
 import { Popover } from '@base-ui/react/popover';
+import useScrollClosingPopover from '@/hooks/useCloseOnScroll';
 import { Check, ChevronRight, Sliders } from '@/components/icons';
 import { cn } from 'cn';
 import {
@@ -14,7 +15,7 @@ import type { ComposerSettings, CostEstimate, GridAxisItem } from '@/lib/types';
 import { cellKey } from '@/lib/variation-grid';
 import { popupClass, rowClass } from './styles';
 
-export interface VariationGridProps {
+interface VariationGridProps {
   rows: GridAxisItem[];
   columns: GridAxisItem[];
   cells: string[];
@@ -50,6 +51,7 @@ const SettingsPanel = ({
   costIssue,
 }: SettingsPanelProps) => {
   const modelOption = getModel(model);
+  const popover = useScrollClosingPopover();
   const update = (patch: Partial<ComposerSettings>) => {
     onSettingsChange({ ...settings, ...patch });
   };
@@ -67,8 +69,8 @@ const SettingsPanel = ({
     .join(' · ');
 
   return (
-    <Popover.Root>
-      <Popover.Trigger className={rowClass} aria-label={`Generation settings: ${summary}`}>
+    <Popover.Root {...popover.root}>
+      <Popover.Trigger ref={popover.triggerRef} className={rowClass} aria-label={`Generation settings: ${summary}`}>
         <Sliders className="size-5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-medium text-faint">Settings</span>
@@ -78,11 +80,20 @@ const SettingsPanel = ({
       </Popover.Trigger>
 
       <Popover.Portal>
-        <Popover.Positioner side="top" align="start" sideOffset={8} collisionPadding={8} className="z-50">
+        {/* Beside the panel, bottom-aligned with the row: too tall to sit above it. The offset
+            clears the panel's own padding and border. No room on the right (phones) → above. */}
+        <Popover.Positioner
+          side="right"
+          align="end"
+          sideOffset={22}
+          collisionPadding={8}
+          collisionAvoidance={{ side: 'flip', align: 'shift', fallbackAxisSide: 'start' }}
+          className="z-50"
+        >
           <Popover.Popup
             className={cn(
               popupClass,
-              'max-h-[calc(100svh-2rem)] overflow-y-auto p-4 text-sm',
+              'max-h-[var(--available-height)] overflow-y-auto p-4 text-sm',
               grid ? 'w-[min(24rem,calc(100vw-2rem))]' : 'w-[min(18rem,calc(100vw-2rem))]',
             )}
           >

@@ -27,8 +27,6 @@ const FeaturedCases = ({ onUse }: FeaturedCasesProps) => {
   return (
     <section>
       {showFilters && (
-        // Mirrors the studio: as tall as its mode switch and the same 10px gap below, so the
-        // filters share the switch's centre line and the grid starts level with the Style row.
         <div className="mb-2.5 flex min-h-12 flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1" role="group" aria-label="Category">
             {categories.map((name) => (
@@ -50,7 +48,6 @@ const FeaturedCases = ({ onUse }: FeaturedCasesProps) => {
         </div>
       )}
 
-      {/* Columns, not a grid: cards of different heights stack like a masonry wall. */}
       <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
         {sorted.map((featured) => (
           <FeaturedCard key={featured.id} featured={featured} onUse={onUse} />
@@ -88,9 +85,12 @@ const FeaturedCard = ({ featured, onUse }: { featured: FeaturedCase; onUse: Feat
       >
         <ModeIcon className="size-4" aria-label={MODE_LABELS[featured.mode]} />
       </span>
-      <span className="absolute top-3 right-3 flex h-7 items-center gap-1.5 rounded-full bg-black/60 px-2.5 text-xs font-semibold text-white">
-        <img src={model.logo} alt="" className="size-3.5" />
-        {model.label}
+      {/* Logo only; the name slides out on hover or keyboard focus. Kept in the DOM for screen readers. */}
+      <span className="absolute top-3 right-3 flex h-7 items-center rounded-full bg-black/60 px-[7px] text-xs font-semibold text-white">
+        <img src={model.logo} alt="" className="size-3.5 shrink-0" />
+        <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-[max-width,opacity,margin] duration-200 ease-out group-hover:ml-1.5 group-hover:max-w-40 group-hover:opacity-100 group-focus-visible:ml-1.5 group-focus-visible:max-w-40 group-focus-visible:opacity-100">
+          {model.label}
+        </span>
       </span>
       <span className="absolute inset-x-0 bottom-0 flex flex-col gap-3 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 pt-10">
         <span className="line-clamp-2 text-sm font-semibold text-white">{featured.title}</span>

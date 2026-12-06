@@ -1,5 +1,6 @@
 import { Popover } from '@base-ui/react/popover';
-import { useState } from 'react';
+import useScrollClosingPopover from '@/hooks/useCloseOnScroll';
+import { useState, type Ref } from 'react';
 import { Sliders } from '@/components/icons';
 import { aspectLabel } from '@/lib/format';
 import { ASPECT_RATIOS, DURATIONS, RESOLUTIONS } from '@/lib/options';
@@ -43,6 +44,7 @@ const SettingsPicker = ({
   settings,
   onSettingsChange,
 }: Omit<FormatChipsProps, 'source'>) => {
+  const popover = useScrollClosingPopover();
   const { controls } = model;
   const update = (patch: Partial<ComposerSettings>) => {
     onSettingsChange({ ...settings, ...patch });
@@ -55,8 +57,8 @@ const SettingsPicker = ({
   ].filter((value): value is string => Boolean(value));
 
   return (
-    <Popover.Root>
-      <ChipsTrigger values={values} />
+    <Popover.Root {...popover.root}>
+      <ChipsTrigger values={values} triggerRef={popover.triggerRef} />
       <Popover.Portal>
         <Popover.Positioner side="top" align="start" sideOffset={10} className="z-50">
           <Popover.Popup className={`${popupClass} w-[min(18rem,calc(100vw-2rem))] p-4 text-sm`}>
@@ -97,9 +99,16 @@ const SettingsPicker = ({
   );
 };
 
-const ChipsTrigger = ({ values }: { values: string[] }) => {
+const ChipsTrigger = ({
+  values,
+  triggerRef,
+}: {
+  values: string[];
+  triggerRef: Ref<HTMLButtonElement>;
+}) => {
   return (
     <Popover.Trigger
+      ref={triggerRef}
       aria-label={`Output format: ${values.join(', ')}`}
       className={`flex h-9 shrink-0 items-center gap-2 rounded-control border border-white/10 px-3 ${controlText} text-inspire ${ghostHover}`}
     >
@@ -115,6 +124,7 @@ const ChipsTrigger = ({ values }: { values: string[] }) => {
 };
 
 const FormatPicker = ({ model, source }: { model: ModelOption; source: Video }) => {
+  const popover = useScrollClosingPopover();
   const sourceAspect = aspectLabel(source.width, source.height);
   const [resolution, setResolution] = useState<string>(DEFAULT_RESOLUTION);
   const [aspect, setAspect] = useState<string>(
@@ -132,8 +142,8 @@ const FormatPicker = ({ model, source }: { model: ModelOption; source: Video }) 
   ].filter((value): value is string => Boolean(value));
 
   return (
-    <Popover.Root>
-      <ChipsTrigger values={values} />
+    <Popover.Root {...popover.root}>
+      <ChipsTrigger values={values} triggerRef={popover.triggerRef} />
       <Popover.Portal>
         <Popover.Positioner side="top" align="start" sideOffset={10} className="z-50">
           <Popover.Popup className={`${popupClass} w-[min(18rem,calc(100vw-2rem))] p-4 text-sm`}>

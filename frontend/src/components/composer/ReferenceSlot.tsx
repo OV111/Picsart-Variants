@@ -1,6 +1,7 @@
 import { useState, type DragEvent } from 'react';
 import { Popover } from '@base-ui/react/popover';
-import { type AppIcon, Check, Library, Plus, Tag, TShirt, User } from '@/components/icons';
+import useScrollClosingPopover from '@/hooks/useCloseOnScroll';
+import { type AppIcon, Check, Clothing, Library, Plus, Tag, User } from '@/components/icons';
 import { cn } from 'cn';
 import { REFERENCE_IMAGE_TYPES, REFERENCE_KINDS } from '@/lib/options';
 import type { ElementKind, ReferenceImage, SavedReference } from '@/lib/types';
@@ -27,7 +28,7 @@ interface ReferenceSlotProps {
 const KIND_ICONS: Record<ElementKind, AppIcon> = {
   character: User,
   product: Tag,
-  clothing: TShirt,
+  clothing: Clothing,
 };
 
 const ReferenceSlot = ({
@@ -77,6 +78,7 @@ const ReferenceSlot = ({
     <div className={cn(cardClass, 'p-2')}>
       <UploadDialog
         open={dialogOpen}
+        title="Add reference images"
         onOpenChange={setDialogOpen}
         multiple
         accept={REFERENCE_IMAGE_TYPES.join(',')}
@@ -189,10 +191,12 @@ const KindTag = ({
 }) => {
   const Icon = KIND_ICONS[kind];
   const label = REFERENCE_KINDS.find((item) => item.value === kind)?.label ?? kind;
+  const popover = useScrollClosingPopover();
 
   return (
-    <Popover.Root>
+    <Popover.Root {...popover.root}>
       <Popover.Trigger
+        ref={popover.triggerRef}
         aria-label={`Reference ${index + 1} is a ${label.toLowerCase()} — change`}
         title={`${label} — click to change`}
         className={cn(
@@ -238,7 +242,7 @@ const KindTag = ({
 const ReferenceIcon = () => {
   return (
     <span className="flex -space-x-2.5">
-      {[User, TShirt, Tag].map((Icon, index) => (
+      {[User, Clothing, Tag].map((Icon, index) => (
         <FrostedBubble key={index} className="size-10">
           <Icon className="size-4" weight="fill" />
         </FrostedBubble>

@@ -4,36 +4,41 @@ import { Close } from '@/components/icons';
 import type { StudioMode, TourTarget, TourStep, TourBox, TourLayout } from '@/lib/types';
 import { cn } from 'cn';
 
-const buildSteps = (mode: StudioMode): TourStep[] => {
+const buildSteps = (mode: StudioMode, onModeChange: (mode: StudioMode) => void): TourStep[] => {
   const steps: TourStep[] = [
     {
       target: 'mode',
       title: 'Choose what to change',
       body: (
         <>
-          <ul className="flex flex-col gap-2">
+          <div role="radiogroup" aria-label="Mode" className="flex flex-col gap-2">
             {MODES.map((item) => {
               const Icon = item.icon;
+              const active = item.value === mode;
               return (
-                <li
+                <button
                   key={item.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => onModeChange(item.value)}
                   className={cn(
-                    'flex gap-2.5 rounded-[12px] border p-2.5 transition-colors duration-200',
-                    item.value === mode
-                      ? 'border-white/15 bg-white/[0.06]'
-                      : 'border-transparent bg-white/[0.02]',
+                    'flex gap-2.5 rounded-[12px] border p-2.5 text-left transition-colors duration-200',
+                    active
+                      ? 'border-action/60 bg-white/[0.06]'
+                      : 'border-white/[0.06] bg-white/[0.02] hover:border-white/15 hover:bg-white/[0.04]',
                   )}
                 >
-                  <Icon className="mt-0.5 size-4 shrink-0" />
-                  <span>
+                  <Icon className={cn('mt-0.5 size-4 shrink-0', active && 'text-action')} />
+                  <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-white">{item.label}</span>
                     <span className="text-muted-foreground">{item.hint}</span>
                   </span>
-                </li>
+                </button>
               );
             })}
-          </ul>
-          <p className="mt-2.5">Click one to pick it. You can switch anytime.</p>
+          </div>
+          <p className="mt-2.5">Pick one here or in the studio. You can switch anytime.</p>
         </>
       ),
     },
@@ -44,11 +49,7 @@ const buildSteps = (mode: StudioMode): TourStep[] => {
       target: 'style',
       title: 'Pick a style',
       body: (
-        <p>
-          Choose a look, run a <b className="text-white">Style tour</b> to try several at once,
-          or upload your own image. A style alone is enough direction, so the prompt becomes
-          optional.
-        </p>
+        <p>Pick a look or upload your own. With a style, the prompt is optional.</p>
       ),
     });
   }
@@ -70,8 +71,7 @@ const buildSteps = (mode: StudioMode): TourStep[] => {
       title: 'Describe the change',
       body: (
         <p>
-          Say what should be different. Stuck? <b className="text-white">Inspire me</b> writes an
-          idea, or polishes the one you typed.
+          Say what should change. Stuck? <b className="text-white">Inspire me</b> writes it for you.
         </p>
       ),
     },
@@ -79,10 +79,7 @@ const buildSteps = (mode: StudioMode): TourStep[] => {
       target: 'generate',
       title: 'Generate',
       body: (
-        <p>
-          Each run makes up to 4 variations and shows its credit cost here. Model and settings
-          already have good defaults, so you can leave them. Tip: Ctrl/⌘ + Enter.
-        </p>
+        <p>Make up to 4 variations at once. The credit cost shows on the button.</p>
       ),
     },
   );
@@ -135,8 +132,20 @@ const placeCard = ({ viewport, hole, cardHeight }: TourLayout, width: number) =>
   return { left: clamp(hole.x, maxLeft), top: clamp(hole.y - GAP - cardHeight, maxTop) };
 };
 
+/** The last step leaves the panel scrolled to Generate; take the user back to the top. */
+const scrollStudioToTop = () => {
+  // The panel scrolls on desktop, the whole page on mobile: reset every scroller above the top.
+  let element = document.querySelector('[data-tour="mode"]')?.parentElement ?? null;
+  while (element) {
+    if (element.scrollTop > 0) element.scrollTo({ top: 0, behavior: 'smooth' });
+    element = element.parentElement;
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
 interface StudioTourProps {
   mode: StudioMode;
+  onModeChange: (mode: StudioMode) => void;
   onFinish: () => void;
 }
 
@@ -144,8 +153,8 @@ interface StudioTourProps {
  * First-run spotlight tour over the studio panel. The highlighted element stays clickable
  * (the dimmer has a hole cut out of it), so people can pick a mode or upload mid-tour.
  */
-const StudioTour = ({ mode, onFinish }: StudioTourProps) => {
-  const steps = buildSteps(mode);
+const StudioTour = ({ mode, onModeChange, onFinish }: StudioTourProps) => {
+  const steps = buildSteps(mode, onModeChange);
   // Tracked by target, not index: switching mode adds or drops the Style step.
   const [current, setCurrent] = useState<TourTarget>(steps[0].target);
   const found = steps.findIndex((step) => step.target === current);
@@ -204,11 +213,17 @@ const StudioTour = ({ mode, onFinish }: StudioTourProps) => {
   const width = Math.min(CARD_WIDTH, layout.viewport.w - EDGE * 2);
   const position = placeCard(layout, width);
   const go = (offset: number) => setCurrent(steps[index + offset].target);
+  const startCreating = () => {
+    scrollStudioToTop();
+    onFinish();
+  };
 
   return (
     <>
+      {/* Clicking the dimmed area closes the tour; the hole lets clicks through to the target. */}
       <div
         aria-hidden="true"
+        onClick={onFinish}
         className="fixed inset-0 z-50 bg-black/65"
         style={layout.hole ? { clipPath: `path(evenodd, '${holePath(layout.viewport, layout.hole)}')` } : undefined}
       />
@@ -276,7 +291,7 @@ const StudioTour = ({ mode, onFinish }: StudioTourProps) => {
             <button
               ref={nextRef}
               type="button"
-              onClick={isLast ? onFinish : () => go(1)}
+              onClick={isLast ? startCreating : () => go(1)}
               className="h-9 rounded-[12px] bg-white px-4 text-sm font-semibold text-black transition-colors duration-200 hover:bg-white/90"
             >
               {isLast ? 'Start creating' : 'Next'}

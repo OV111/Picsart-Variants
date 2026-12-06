@@ -27,7 +27,10 @@ const OBJECT_SWAP_PREFIX = 'Video edit of @Video1.';
 const MOTION_TRANSFER_PREFIX =
   'Recreate the motion, timing and camera movement of @Video1 exactly. Take nothing else from @Video1: subjects, setting and look come from the description below.';
 
-type TaskType = 'edit' | 'reference';
+// Seedance picks reference vs edit from the prompt; a declared 'reference' that it reads as an
+// edit fails mid-run (TaskTypeMismatch). 'auto' lets it decide, and a prompt it reads as an
+// edit is then refused at submit, unbilled, with a message naming ratio and duration.
+type TaskType = 'edit' | 'auto';
 
 type ContentItem =
   | { type: 'text'; text: string }
@@ -170,7 +173,7 @@ export class SeedanceProvider implements GenerationProvider {
           role: 'reference_image',
         })),
       ],
-      omni_reference_task_type: isEdit ? 'edit' : 'reference',
+      omni_reference_task_type: isEdit ? 'edit' : 'auto',
       // An edit keeps the source's frame and length; Seedance rejects anything else.
       ratio: isEdit ? 'adaptive' : output.aspect,
       duration: isEdit ? -1 : output.durationSeconds,

@@ -1,16 +1,11 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Upload } from '@/components/icons';
 import { cn } from 'cn';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface UploadDialogProps {
   open: boolean;
+  title: string;
   onOpenChange: (open: boolean) => void;
   accept: string;
   multiple?: boolean;
@@ -20,6 +15,7 @@ interface UploadDialogProps {
 
 const UploadDialog = ({
   open,
+  title,
   onOpenChange,
   accept,
   multiple = false,
@@ -50,11 +46,7 @@ const UploadDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Upload from device</DialogTitle>
-          <DialogDescription>
-            Everything you upload from your device lands here, so you can use it again without
-            uploading it twice.
-          </DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
 
         <input
@@ -81,8 +73,10 @@ const UploadDialog = ({
           )}
         >
           <Upload className="size-6" />
-          <span className="text-sm font-semibold">Upload from device</span>
-          <span className="text-xs font-normal">Click or drag & drop · {hint}</span>
+          <span className="text-sm font-semibold">
+            {dragging ? 'Drop to upload' : `Drop ${multiple ? 'files' : 'a file'} here or click to browse`}
+          </span>
+          <span className="text-xs font-normal">{hint}</span>
         </button>
       </DialogContent>
     </Dialog>

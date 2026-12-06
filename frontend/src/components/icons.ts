@@ -26,12 +26,12 @@ export {
   PlayIcon as Play,
   ShuffleIcon as Shuffle,
   TagIcon as Tag,
-  TShirtIcon as TShirt,
   ArrowSquareOutIcon as ExternalLink,
   CaretRightIcon as ChevronRight,
   GearIcon as Settings,
   GlobeIcon as Globe,
   InfoIcon as Info,
+  LightbulbIcon as Lightbulb,
   KeyboardIcon as Keyboard,
   LinkIcon as Link,
   PlusCircleIcon as PlusCircle,
@@ -91,3 +91,4 @@ export {
 } from '@phosphor-icons/react';
 
 export { MotionTransferIcon as MotionTransfer, ObjectSwapIcon as ObjectSwap } from './ModeIcons';
+export { default as Clothing } from './ClothingIcon';

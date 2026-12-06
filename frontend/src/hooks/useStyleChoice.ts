@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   MAX_TOUR_STYLES,
-  STYLE_PRESETS,
+  PICKER_PRESETS,
   getStylePreset,
   TIME_MACHINE_IDS,
 } from '@/lib/style-presets';
@@ -41,8 +41,8 @@ const useStyleChoice = () => {
   };
 
   const surprise = () => {
-    const pool = shuffled(STYLE_PRESETS.filter((preset) => !ids.includes(preset.id)));
-    setIds(tour ? shuffled(STYLE_PRESETS).slice(0, MAX_TOUR_STYLES).map((p) => p.id) : [pool[0].id]);
+    const pool = shuffled(PICKER_PRESETS.filter((preset) => !ids.includes(preset.id)));
+    setIds(tour ? shuffled(PICKER_PRESETS).slice(0, MAX_TOUR_STYLES).map((p) => p.id) : [pool[0].id]);
   };
 
   const timeMachine = () => {
