@@ -111,7 +111,6 @@ describe('JobStatusService (database)', () => {
     await jobStatus.refresh(job.id);
     expect((await readJob(job.id)).completedAt).toBeInstanceOf(Date);
 
-    // What a regenerate does to one variation.
     await prisma.variation.update({
       where: { id: job.variations[0].id },
       data: { status: 'PENDING' },

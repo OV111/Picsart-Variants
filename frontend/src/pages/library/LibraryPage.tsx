@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { Check, Close, Refresh, Sparkle, Trash, Upload, VideoPlay } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useComposer } from '@/hooks/useComposer';
+import useComposer from '@/hooks/useComposer';
 import { navigate } from '@/hooks/useRoute';
 import { deleteVideos, getErrorMessage, listVideos, restoreVideos } from '@/lib/api';
 import {
@@ -13,18 +13,13 @@ import {
   formatRelativeTime,
   formatResolution,
 } from '@/lib/format';
-import { type Video, videoPoster } from '@/lib/types';
+import { type Video, videoPoster, type LibraryLoadState } from '@/lib/types';
 import { cn } from 'cn';
-import { PageBody, PageHeader } from '@/pages/PageHeader';
+import PageHeader, { PageBody } from '@/pages/PageHeader';
 
-type LoadState =
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; videos: Video[] };
-
-export function LibraryPage() {
+const LibraryPage = () => {
   const { source, selectSource, removeSource } = useComposer();
-  const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const [state, setState] = useState<LibraryLoadState>({ status: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -62,30 +57,30 @@ export function LibraryPage() {
 
   useEffect(() => {
     if (!selecting) return;
-    function onKeyDown(event: KeyboardEvent) {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         exitSelection();
       } else if (event.key === 'a' && (event.metaKey || event.ctrlKey)) {
         event.preventDefault();
         selectAll();
       }
-    }
+    };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selecting, exitSelection, selectAll]);
 
-  function reload() {
+  const reload = () => {
     exitSelection();
     setState({ status: 'loading' });
     setReloadKey((key) => key + 1);
-  }
+  };
 
-  function use(video: Video) {
+  const use = (video: Video) => {
     selectSource(video);
     navigate('create');
-  }
+  };
 
-  function toggle(id: string, extendRange: boolean) {
+  const toggle = (id: string, extendRange: boolean) => {
     setSelecting(true);
     setSelected((current) => {
       const next = new Set(current);
@@ -102,17 +97,17 @@ export function LibraryPage() {
       return next;
     });
     if (!extendRange) anchor.current = id;
-  }
+  };
 
-  function putBack(removed: Video[]) {
+  const putBack = (removed: Video[]) => {
     setState((current) =>
       current.status === 'ready'
         ? { status: 'ready', videos: newestFirst([...current.videos, ...removed]) }
         : current,
     );
-  }
+  };
 
-  async function deleteSelected() {
+  const deleteSelected = async () => {
     const removed = videos.filter((video) => selected.has(video.id));
     if (removed.length === 0) return;
     const ids = removed.map((video) => video.id);
@@ -139,16 +134,16 @@ export function LibraryPage() {
       description: 'Generations made from them are kept.',
       action: { label: 'Undo', onClick: () => void undoDelete(removed) },
     });
-  }
+  };
 
-  async function undoDelete(removed: Video[]) {
+  const undoDelete = async (removed: Video[]) => {
     try {
       await restoreVideos(removed.map((video) => video.id));
       putBack(removed);
     } catch (error) {
       toast.error("Couldn't restore", { description: getErrorMessage(error) });
     }
-  }
+  };
 
   return (
     <div className="relative h-full">
@@ -213,7 +208,6 @@ export function LibraryPage() {
         )}
 
         {videos.length > 0 && (
-          // Bottom padding keeps the last row clear of the selection bar.
           <div className={cn('grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4', selecting && 'pb-24')}>
             {videos.map((video) => (
               <VideoCard
@@ -271,7 +265,7 @@ export function LibraryPage() {
       )}
     </div>
   );
-}
+};
 
 interface VideoCardProps {
   video: Video;
@@ -282,15 +276,15 @@ interface VideoCardProps {
   onUse: () => void;
 }
 
-function VideoCard({ video, inComposer, selecting, selected, onToggle, onUse }: VideoCardProps) {
+const VideoCard = ({ video, inComposer, selecting, selected, onToggle, onUse }: VideoCardProps) => {
   const status = video.status ?? 'READY';
   const failed = status === 'FAILED';
   const preparing = status === 'UPLOADED' || status === 'PROCESSING';
   const poster = videoPoster(video);
 
-  function handleCardClick(event: React.MouseEvent) {
+  const handleCardClick = (event: React.MouseEvent) => {
     if (selecting) onToggle(event.shiftKey);
-  }
+  };
 
   return (
     <div
@@ -386,12 +380,14 @@ function VideoCard({ video, inComposer, selecting, selected, onToggle, onUse }: 
       </div>
     </div>
   );
-}
+};
 
-function newestFirst(videos: Video[]): Video[] {
+const newestFirst = (videos: Video[]): Video[] => {
   return [...videos].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-}
+};
 
-function countLabel(count: number): string {
+const countLabel = (count: number): string => {
   return count === 1 ? '1 video' : `${count} videos`;
-}
+};
+
+export default LibraryPage;

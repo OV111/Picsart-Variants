@@ -8,21 +8,20 @@ interface ModeSwitchProps {
   onChange: (mode: StudioMode) => void;
 }
 
-/** Two equal tabs on a tinted track; a frosted pill slides behind the active one. */
-export function ModeSwitch({ value, onChange }: ModeSwitchProps) {
+const ModeSwitch = ({ value, onChange }: ModeSwitchProps) => {
   const activeIndex = Math.max(
     0,
     MODES.findIndex((mode) => mode.value === value),
   );
 
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
     const next =
       MODES[(activeIndex + (event.key === 'ArrowRight' ? 1 : MODES.length - 1)) % MODES.length];
     onChange(next.value);
     event.currentTarget.querySelector<HTMLButtonElement>(`[data-mode="${next.value}"]`)?.focus();
-  }
+  };
 
   return (
     <div
@@ -66,4 +65,6 @@ export function ModeSwitch({ value, onChange }: ModeSwitchProps) {
       })}
     </div>
   );
-}
+};
+
+export default ModeSwitch;

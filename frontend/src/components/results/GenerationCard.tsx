@@ -4,7 +4,7 @@ import { formatRelativeTime } from '@/lib/format';
 import { MODE_LABELS, settingsTags } from '@/lib/options';
 import type { Generation, ReferenceKind } from '@/lib/types';
 import { cn } from 'cn';
-import { VariationTile } from './VariationTile';
+import VariationTile from './VariationTile';
 
 interface GenerationCardProps {
   generation: Generation;
@@ -12,8 +12,7 @@ interface GenerationCardProps {
   onStop?: (generation: Generation) => void;
 }
 
-/** One run: its prompt and settings once, with every variation side by side underneath. */
-export function GenerationCard({ generation, onOpen, onStop }: GenerationCardProps) {
+const GenerationCard = ({ generation, onOpen, onStop }: GenerationCardProps) => {
   return (
     <article className="rounded-card bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -77,18 +76,18 @@ export function GenerationCard({ generation, onOpen, onStop }: GenerationCardPro
       </div>
     </article>
   );
-}
+};
 
 /** ['character', 'product', 'product'] → "1 character · 2 products" */
-function describeKinds(kinds: ReferenceKind[]): string {
+const describeKinds = (kinds: ReferenceKind[]): string => {
   const counts = new Map<ReferenceKind, number>();
   for (const kind of kinds) counts.set(kind, (counts.get(kind) ?? 0) + 1);
   return [...counts]
     .map(([kind, count]) => `${count} ${kind}${count === 1 || kind === 'clothing' ? '' : 's'}`)
     .join(' · ');
-}
+};
 
-function jobStatusLabel(generation: Generation): string {
+const jobStatusLabel = (generation: Generation): string => {
   switch (generation.status) {
     case 'queued':
       return 'Queued';
@@ -104,4 +103,6 @@ function jobStatusLabel(generation: Generation): string {
       return failed > 0 ? `Ready · ${failed} of ${generation.variations.length} failed · ${age}` : `Ready · ${age}`;
     }
   }
-}
+};
+
+export default GenerationCard;

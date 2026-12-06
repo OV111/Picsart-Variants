@@ -57,7 +57,6 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
-    /* Picsart scale: 8px controls · 16px cards/panels · 24px prompt card · pill badges */
     --radius-control: 0.5rem;
     --radius-card: 1rem;
     --radius-composer: 1.5rem;
@@ -91,7 +90,6 @@
     }
 }
 
-/* Frosted floating surface (the Library selection bar). */
 @utility composer-surface {
     border-radius: 24px;
     background-color: rgba(16, 16, 18, 0.82);
@@ -153,10 +151,8 @@
 
 :root {
     color-scheme: dark;
-    /* Native system resize cursors. */
     --cursor-resize-y: ns-resize;
     --cursor-resize-x: ew-resize;
-    /* Measured from Picsart: grayscale surfaces + one pink accent. */
     --background: #121212;
     --foreground: #ffffff;
     --panel: #000000;
@@ -165,10 +161,8 @@
     --pill-border: #3b3b3b;
     --faint: #808080;
     --inspire: #e0e0e0;
-    /* Credits accent (ring + sparkles in the account menu). */
     --credit: #e44df5;
     --accent-magenta: #ff47ff;
-    /* Primary buttons (Generate, Done): Picsart pink, a step darker on hover. */
     --action: #ff47ff;
     --action-hover: #e636e6;
     --card: #1c1c1c;
@@ -180,7 +174,6 @@
     --secondary: #1c1c1c;
     --secondary-foreground: #ffffff;
     --muted: #1c1c1c;
-    /* "Secondary" text — most labels. Use text-faint for the dimmer #808080. */
     --muted-foreground: #b3b3b3;
     --accent: #262626;
     --accent-foreground: #ffffff;
@@ -218,7 +211,6 @@
     * {
         scrollbar-width: none;
     }
-    /* Picsart's dominant control text: 14px / 600. */
     button {
         font-weight: 600;
     }

@@ -1,18 +1,11 @@
-import type { Video } from '@/lib/types';
+import type { Video, UploadVideoOptions } from '@/lib/types';
 import { ApiError, baseUrl, parseErrorMessage, request } from './client';
 
-export interface UploadVideoOptions {
-  /** Where the kept window starts in the original clip (seconds, ≥ 0). */
-  trimStartSeconds?: number;
-  /** How long the kept window runs (3 s up to the model's maximum); omitted keeps the maximum. */
-  trimLengthSeconds?: number;
-}
-
-export function uploadVideo(
+export const uploadVideo = (
   file: File,
   onProgress: (percent: number) => void,
   options: UploadVideoOptions = {},
-): Promise<Video> {
+): Promise<Video> => {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${baseUrl}/api/videos`);
@@ -64,27 +57,26 @@ export function uploadVideo(
     }
     xhr.send(form);
   });
-}
+};
 
-export function listVideos(): Promise<Video[]> {
+export const listVideos = (): Promise<Video[]> => {
   return request<Video[]>('/api/videos');
-}
+};
 
-export function getVideo(id: string): Promise<Video> {
+export const getVideo = (id: string): Promise<Video> => {
   return request<Video>(`/api/videos/${encodeURIComponent(id)}`);
-}
+};
 
-/** Hides videos from the library; their generations stay. Undo with `restoreVideos`. */
-export function deleteVideos(ids: string[]): Promise<{ count: number }> {
+export const deleteVideos = (ids: string[]): Promise<{ count: number }> => {
   return request<{ count: number }>('/api/videos/delete', {
     method: 'POST',
     body: JSON.stringify({ ids }),
   });
-}
+};
 
-export function restoreVideos(ids: string[]): Promise<{ count: number }> {
+export const restoreVideos = (ids: string[]): Promise<{ count: number }> => {
   return request<{ count: number }>('/api/videos/restore', {
     method: 'POST',
     body: JSON.stringify({ ids }),
   });
-}
+};

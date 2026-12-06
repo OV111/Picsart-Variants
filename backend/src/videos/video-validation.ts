@@ -9,7 +9,6 @@ export interface DurationLimits {
   maxSeconds: number;
 }
 
-/** Returns a message the user can act on, or null when the video can be processed. */
 export function findVideoProblem(
   metadata: VideoMetadata,
   { minSeconds, maxSeconds }: DurationLimits,

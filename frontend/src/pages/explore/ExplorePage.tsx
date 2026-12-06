@@ -1,16 +1,17 @@
 import { PresetCard } from '@/components/presets';
-import { useComposer } from '@/hooks/useComposer';
+import useComposer from '@/hooks/useComposer';
 import { navigate } from '@/hooks/useRoute';
-import { templates, type Template } from '@/lib/templates';
-import { PageBody, PageHeader } from '@/pages/PageHeader';
+import { templates } from '@/lib/templates';
+import PageHeader, { PageBody } from '@/pages/PageHeader';
+import type { Template } from '@/lib/types';
 
-export function ExplorePage() {
+const ExplorePage = () => {
   const { applyTemplate } = useComposer();
 
-  function use(template: Template) {
+  const use = (template: Template) => {
     applyTemplate(template);
     navigate('create');
-  }
+  };
 
   return (
     <PageBody>
@@ -25,4 +26,6 @@ export function ExplorePage() {
       </div>
     </PageBody>
   );
-}
+};
+
+export default ExplorePage;

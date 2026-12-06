@@ -29,7 +29,6 @@ interface FalVideoResult {
   video?: { url?: string };
 }
 
-/** Talks to fal.ai's queue REST API: submit returns at once, status is polled. */
 export class FalProvider implements GenerationProvider {
   private readonly apiKey: string;
   private readonly timeoutMs: number;

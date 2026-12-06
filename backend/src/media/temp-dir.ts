@@ -2,7 +2,6 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-/** Runs `work` in a fresh temp directory that is removed afterwards, even when `work` throws. */
 export async function withTempDir<T>(
   prefix: string,
   work: (directory: string) => Promise<T>,

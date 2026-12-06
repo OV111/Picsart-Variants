@@ -25,6 +25,5 @@ export interface StorageService {
    */
   putVideoFile(filePath: string, key: string): Promise<StoredVideo>;
 
-  /** Same overwrite-by-key contract as putVideoFile, for images. Returns the public URL. */
   putImageFile(filePath: string, key: string): Promise<string>;
 }

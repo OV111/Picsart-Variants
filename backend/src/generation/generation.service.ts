@@ -27,7 +27,6 @@ import { buildGenerationInput } from './prompt-builder.js';
 
 const MAX_ERROR_LENGTH = 1_000;
 
-/** Retrying cannot help: the provider rejected the input, the generation failed, or it timed out. */
 export class GenerationFailedError extends Error {
   constructor(message: string) {
     super(message);
@@ -40,7 +39,6 @@ export interface GenerationAttempt {
   maxAttempts: number;
 }
 
-/** `poll-again`: the provider is still working, look again later. `done`: nothing left to do. */
 export type GenerationStep = 'poll-again' | 'done';
 
 interface ClaimedVariation {

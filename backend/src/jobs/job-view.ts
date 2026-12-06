@@ -11,7 +11,6 @@ export interface StoredJobReference extends JobReferenceInput {
   url: string;
 }
 
-/** A variation's own style image, snapshotted like the job's references. */
 export interface StoredVariationReference {
   referenceId: string;
   url: string;
@@ -28,7 +27,6 @@ export interface VariationView {
   styleIntensity: StyleIntensity | null;
   prompt: string | null;
   reference: StoredVariationReference | null;
-  /** How many times it was regenerated (0 for the first run). */
   attempt: number;
 }
 

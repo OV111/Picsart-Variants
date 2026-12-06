@@ -1,6 +1,5 @@
 // Checks the Seedance key in .env without generating anything (and without paying):
 // it asks ModelArk for a task that does not exist. "Not found" means the key was accepted.
-// Usage: npm run check:seedance
 
 const key = process.env.SEEDANCE_API_KEY;
 const baseUrl = (

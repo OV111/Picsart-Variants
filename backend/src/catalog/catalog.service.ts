@@ -22,7 +22,6 @@ export interface CatalogView {
   intensities: readonly StyleIntensity[];
 }
 
-/** Everything the composer needs before the user picks anything, in one response. */
 @Injectable()
 export class CatalogService {
   private readonly provider: Env['GENERATION_PROVIDER'];
@@ -34,7 +33,6 @@ export class CatalogService {
   getCatalog(): CatalogView {
     return {
       provider: this.provider,
-      // The provider endpoint is an internal detail.
       models: Object.entries(GENERATION_MODELS).map(
         ([id, { endpointId: _endpointId, ...model }]) => ({
           id: id as GenerationModelId,

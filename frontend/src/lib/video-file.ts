@@ -1,12 +1,6 @@
-/** Local (pre-upload) video helpers. Everything resolves null instead of throwing. */
+import type { LocalVideoMeta } from '@/lib/types';
 
-export interface LocalVideoMeta {
-  duration: number;
-  width: number;
-  height: number;
-}
-
-function loadVideo(file: File, timeoutMs: number): Promise<{ video: HTMLVideoElement; url: string } | null> {
+const loadVideo = (file: File, timeoutMs: number): Promise<{ video: HTMLVideoElement; url: string } | null> => {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file);
     const video = document.createElement('video');
@@ -29,25 +23,24 @@ function loadVideo(file: File, timeoutMs: number): Promise<{ video: HTMLVideoEle
     video.onerror = () => finish(false);
     video.src = url;
   });
-}
+};
 
-function release(video: HTMLVideoElement, url: string) {
+const release = (video: HTMLVideoElement, url: string) => {
   video.removeAttribute('src');
   video.load();
   URL.revokeObjectURL(url);
-}
+};
 
-/** Duration and size of a local file, read in the browser before uploading. */
-export async function readVideoMeta(file: File, timeoutMs = 5000): Promise<LocalVideoMeta | null> {
+export const readVideoMeta = async (file: File, timeoutMs = 5000): Promise<LocalVideoMeta | null> => {
   const loaded = await loadVideo(file, timeoutMs);
   if (!loaded) return null;
   const { video, url } = loaded;
   const meta = { duration: video.duration, width: video.videoWidth, height: video.videoHeight };
   release(video, url);
   return meta;
-}
+};
 
-function seek(video: HTMLVideoElement, time: number): Promise<void> {
+const seek = (video: HTMLVideoElement, time: number): Promise<void> => {
   return new Promise((resolve) => {
     const done = () => {
       video.removeEventListener('seeked', done);
@@ -56,18 +49,14 @@ function seek(video: HTMLVideoElement, time: number): Promise<void> {
     video.addEventListener('seeked', done);
     video.currentTime = time;
   });
-}
+};
 
-/**
- * Evenly spaced still frames of a local video (JPEG data URLs) for a filmstrip.
- * Frames are taken at the middle of each slice.
- */
-export async function captureFrames(
+export const captureFrames = async (
   file: File,
   count: number,
   frameHeight = 72,
   signal?: AbortSignal,
-): Promise<string[]> {
+): Promise<string[]> => {
   const loaded = await loadVideo(file, 8000);
   if (!loaded) return [];
   const { video, url } = loaded;
@@ -91,10 +80,9 @@ export async function captureFrames(
     release(video, url);
   }
   return frames;
-}
+};
 
-/** Pixel size of a local image, or null if the browser can't decode it. */
-export async function readImageSize(file: File): Promise<{ width: number; height: number } | null> {
+export const readImageSize = async (file: File): Promise<{ width: number; height: number } | null> => {
   try {
     const bitmap = await createImageBitmap(file);
     const size = { width: bitmap.width, height: bitmap.height };
@@ -103,4 +91,4 @@ export async function readImageSize(file: File): Promise<{ width: number; height
   } catch {
     return null;
   }
-}
+};

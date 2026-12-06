@@ -3,7 +3,6 @@ export interface GenerationModel {
   label: string;
   /** The GENERATION_PROVIDER that runs it for real (null: none yet); the mock runs every model. */
   provider: 'seedance' | 'fal' | null;
-  /** fal.ai endpoint id, e.g. `owner/app/optional/path`; null when fal.ai does not serve the model. */
   endpointId: string | null;
   minSourceSeconds: number;
   maxSourceSeconds: number;

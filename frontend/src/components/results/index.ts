@@ -1,2 +1,2 @@
-export { GenerationCard } from './GenerationCard';
-export { VariationTile } from './VariationTile';
+export { default as GenerationCard } from './GenerationCard';
+export { default as VariationTile } from './VariationTile';

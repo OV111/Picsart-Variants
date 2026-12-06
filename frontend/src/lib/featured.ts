@@ -1,24 +1,4 @@
-import type { StudioMode } from '@/lib/types';
-
-/** A finished example shown in Explore; Recreate loads its mode, model and prompt. */
-export interface FeaturedCase {
-  id: string;
-  title: string;
-  mode: StudioMode;
-  /** Filter chip it appears under in Explore. */
-  category: string;
-  /** ISO date the case was added; "Latest" sorts by it. */
-  addedAt: string;
-  /** Model id from MODELS, shown on the card. */
-  model: string;
-  prompt: string;
-  /** Short muted preview of the result, served from public/featured. */
-  videoUrl: string;
-  posterUrl: string;
-  /** The card's width / height. Mixed shapes make the masonry; the clip is cropped to fill it. */
-  aspect: string;
-}
-
+import type { FeaturedCase } from '@/lib/types';
 /** Listed in Trending order: we curate it until real usage counts exist. */
 export const featuredCases: FeaturedCase[] = [
   // Columns fill top to bottom; these shapes keep the three columns about the same height.

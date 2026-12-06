@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { toast } from 'sonner';
-import { useCredits } from '@/hooks/useCredits';
+import useCredits from '@/hooks/useCredits';
 import {
   ApiError,
   cancelJob,
@@ -38,18 +38,14 @@ import {
   uploadLengthIssue,
   VARIATION_COUNTS,
 } from '@/lib/options';
-import { readImageSize, readVideoMeta, type LocalVideoMeta } from '@/lib/video-file';
+import { readImageSize, readVideoMeta } from '@/lib/video-file';
 import {
   loadLibrary,
   MAX_LIBRARY_ITEMS,
-  type SavedReference,
   storeLibrary,
 } from '@/lib/reference-library';
-import type { FeaturedCase } from '@/lib/featured';
-import type { Template } from '@/lib/templates';
-import { columnOf, type GridAxisItem, resolveCells, toggleCell } from '@/lib/variation-grid';
-import { useStyleChoice } from '@/components/composer/useStyleChoice';
-import type { PendingTrim } from '@/components/composer/TrimDialog';
+import { columnOf, resolveCells, toggleCell } from '@/lib/variation-grid';
+import useStyleChoice from '@/components/composer/useStyleChoice';
 import type {
   ComposerSettings,
   ElementKind,
@@ -61,22 +57,19 @@ import type {
   ReferenceKind,
   StudioMode,
   VariationStyle,
-  Video,
-} from '@/lib/types';
+  Video, PendingTrim, GridAxisItem, LocalVideoMeta, SavedReference, FeaturedCase, Template } from '@/lib/types';
 import { videoGenerationSeconds } from '@/lib/types';
 
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 const STATUS_POLL_MS = 2000;
-/** How often running jobs are re-fetched (backend recommends 2–5 s). */
 const JOB_POLL_MS = 2500;
 const MAX_VARIATIONS = Math.max(...VARIATION_COUNTS);
-/** One pick per reference slot the model takes. */
 const MAX_OBJECT_PICKS = 4;
 
 /** Blob previews are ours to free; library images are plain server URLs. */
-function releasePreview(reference: ReferenceImage) {
+const releasePreview = (reference: ReferenceImage) => {
   if (reference.file) URL.revokeObjectURL(reference.previewUrl);
-}
+};
 
 export const DEFAULT_SETTINGS: ComposerSettings = {
   resolution: '1080p',
@@ -87,13 +80,11 @@ export const DEFAULT_SETTINGS: ComposerSettings = {
   keepAudio: true,
 };
 
-function useComposerState() {
+const useComposerState = () => {
   const { remaining, spend } = useCredits();
   const [source, setSource] = useState<Video | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  /** A local clip waiting for the user to pick which part to use before it is (re)uploaded. */
   const [pendingTrim, setPendingTrim] = useState<PendingTrim | null>(null);
-  /** The file behind the current source, kept so its part can be picked again. */
   const [sourceFile, setSourceFile] = useState<
     { videoId: string; file: File; meta: LocalVideoMeta } | null
   >(null);
@@ -113,9 +104,7 @@ function useComposerState() {
   );
   const [library, setLibrary] = useState<SavedReference[]>(loadLibrary);
   const [creditLimit, setCreditLimit] = useState<number | null>(null);
-  /** Grid cells the user ticked; null until they touch the grid. */
   const [pickedCells, setPickedCells] = useState<string[] | null>(null);
-  /** Bumped to make the empty source slot draw attention to itself. */
   const [sourceCue, setSourceCue] = useState(0);
   const styleChoice = useStyleChoice();
 
@@ -185,7 +174,6 @@ function useComposerState() {
   // Original length decides the note: the processed copy is already ≤ 10 s.
   const sourceNotice = sourceStatus === 'FAILED' ? null : describeWindow(source, modelOption);
 
-  // Poll the backend while the source is still being processed (Stage 3).
   const sourceId = source?.id;
   useEffect(() => {
     if (!sourceId || !isSourcePreparing) return;
@@ -195,7 +183,6 @@ function useComposerState() {
       try {
         const latest = await getVideo(sourceId);
         if (cancelled) return;
-        // Ignore if the user switched sources meanwhile.
         setSource((current) => (current?.id === latest.id ? latest : current));
         if (latest.status === 'READY') {
           const issue = sourceLengthIssue(getModel(model), latest.durationSeconds);
@@ -225,8 +212,7 @@ function useComposerState() {
     };
   }, []);
 
-  /** Validate a picked file; long clips open the trim picker, others upload straight away. */
-  async function uploadSource(file: File) {
+  const uploadSource = async (file: File) => {
     if (!file.type.startsWith('video/')) {
       toast.error('Choose a video file — MP4, MOV or WebM.');
       return;
@@ -240,7 +226,6 @@ function useComposerState() {
     setIsUploading(true);
     setUploadProgress(0);
 
-    // Fail fast on clips the server would reject before uploading them.
     const meta = await readVideoMeta(file);
     const issue =
       uploadLengthIssue(meta?.duration ?? null) ??
@@ -258,12 +243,11 @@ function useComposerState() {
     }
 
     await sendUpload(file, meta);
-  }
+  };
 
   const canEditTrim = Boolean(source && sourceFile?.videoId === source.id);
 
-  /** Reopen the part picker on the current clip, starting from the part it uses now. */
-  function editTrim() {
+  const editTrim = () => {
     if (!source || !sourceFile || sourceFile.videoId !== source.id) return;
     setPendingTrim({
       file: sourceFile.file,
@@ -271,27 +255,26 @@ function useComposerState() {
       startSeconds: source.trimStartSeconds ?? 0,
       lengthSeconds: source.processedDurationSeconds ?? null,
     });
-  }
+  };
 
-  /** Upload with the part the user picked in the trim dialog. */
-  async function confirmTrim(trimStartSeconds: number, trimLengthSeconds: number) {
+  const confirmTrim = async (trimStartSeconds: number, trimLengthSeconds: number) => {
     const pending = pendingTrim;
     if (!pending) return;
     setPendingTrim(null);
     setIsUploading(true);
     setUploadProgress(0);
     await sendUpload(pending.file, pending.meta, { trimStartSeconds, trimLengthSeconds });
-  }
+  };
 
-  function cancelTrim() {
+  const cancelTrim = () => {
     setPendingTrim(null);
-  }
+  };
 
-  async function sendUpload(
+  const sendUpload = async (
     file: File,
     meta: LocalVideoMeta | null,
     trim: { trimStartSeconds: number; trimLengthSeconds: number } | null = null,
-  ) {
+  ) => {
     try {
       const video = await uploadVideo(file, setUploadProgress, trim ?? {});
       setSource(video);
@@ -312,7 +295,7 @@ function useComposerState() {
     } finally {
       setIsUploading(false);
     }
-  }
+  };
 
   // A demo clip has a fixed number of prepared results; asking for more would show the
   // same clip twice, so the count follows the clip as soon as it is picked.
@@ -330,20 +313,15 @@ function useComposerState() {
     };
   }, [sourceFilename]);
 
-  function selectSource(video: Video) {
+  const selectSource = (video: Video) => {
     setSource(video);
-  }
+  };
 
-  function removeSource() {
+  const removeSource = () => {
     setSource(null);
-  }
+  };
 
-  /**
-   * Validate locally, then upload each image right away (in parallel).
-   * kind 'style' (the Image box) keeps one image and replaces the previous one;
-   * otherwise images join the Characters box. All count toward the model's cap.
-   */
-  async function addReferences(files: File[], kind?: ReferenceKind) {
+  const addReferences = async (files: File[], kind?: ReferenceKind) => {
     const isStyle = kind === 'style';
     const replacing = isStyle ? references.filter((reference) => reference.kind === 'style') : [];
     const room = isStyle
@@ -393,15 +371,15 @@ function useComposerState() {
       ...accepted,
     ]);
     accepted.forEach((reference) => void sendReference(reference.id, reference.file));
-  }
+  };
 
-  function patchReference(id: string, patch: Partial<ReferenceImage>) {
+  const patchReference = (id: string, patch: Partial<ReferenceImage>) => {
     setReferences((current) =>
       current.map((reference) => (reference.id === id ? { ...reference, ...patch } : reference)),
     );
-  }
+  };
 
-  async function sendReference(id: string, file: File) {
+  const sendReference = async (id: string, file: File) => {
     patchReference(id, { status: 'uploading', error: null });
     try {
       const uploaded = await uploadReference(file);
@@ -411,42 +389,41 @@ function useComposerState() {
       patchReference(id, { status: 'failed', error: message });
       toast.error(`${file.name}: ${message}`);
     }
-  }
+  };
 
-  function retryReference(id: string) {
+  const retryReference = (id: string) => {
     const reference = references.find((item) => item.id === id);
     if (reference?.file) void sendReference(reference.id, reference.file);
-  }
+  };
 
-  function setReferenceKind(id: string, kind: ReferenceKind) {
+  const setReferenceKind = (id: string, kind: ReferenceKind) => {
     setReferences((current) =>
       current.map((reference) => (reference.id === id ? { ...reference, kind } : reference)),
     );
-  }
+  };
 
-  function removeReference(id: string) {
+  const removeReference = (id: string) => {
     setReferences((current) => {
       const target = current.find((reference) => reference.id === id);
       if (target) releasePreview(target);
       return current.filter((reference) => reference.id !== id);
     });
-  }
+  };
 
   /**
    * Object swap keeps the scene as it is, so it takes no style. Switching to it drops the
    * picked styles and the style image, so nothing hidden is sent along with the swap.
    */
-  function changeMode(next: StudioMode) {
+  const changeMode = (next: StudioMode) => {
     setMode(next);
     if (next !== 'object') return;
     styleChoice.clear();
     for (const reference of referencesRef.current) {
       if (reference.kind === 'style') removeReference(reference.id);
     }
-  }
+  };
 
-  /** Add a saved character or product. It is already stored, so it is ready at once. */
-  function addLibraryReference(saved: SavedReference) {
+  const addLibraryReference = (saved: SavedReference) => {
     if (references.some((reference) => reference.referenceId === saved.referenceId)) {
       toast(`${saved.name} is already in this run`);
       return;
@@ -468,15 +445,14 @@ function useComposerState() {
         error: null,
       },
     ]);
-  }
+  };
 
-  function updateLibrary(next: SavedReference[]) {
+  const updateLibrary = (next: SavedReference[]) => {
     setLibrary(next);
     if (!storeLibrary(next)) toast.error('This browser would not save the library.');
-  }
+  };
 
-  /** Keep an uploaded reference under a name for later runs. */
-  function saveToLibrary(id: string, name: string) {
+  const saveToLibrary = (id: string, name: string) => {
     const reference = references.find((item) => item.id === id);
     if (!reference?.referenceId || !reference.url || reference.kind === 'style') return;
     const kind: ElementKind = reference.kind;
@@ -496,11 +472,11 @@ function useComposerState() {
     }
     updateLibrary([entry, ...others]);
     toast.success(`Saved “${entry.name}” to your library`);
-  }
+  };
 
-  function removeFromLibrary(id: string) {
+  const removeFromLibrary = (id: string) => {
     updateLibrary(library.filter((item) => item.id !== id));
-  }
+  };
 
   const sourceKey = source?.id ?? null;
 
@@ -514,11 +490,11 @@ function useComposerState() {
         )
       : [];
 
-  function writePicks(picks: ObjectPick[]) {
+  const writePicks = (picks: ObjectPick[]) => {
     if (sourceKey) setPicksState({ videoId: sourceKey, picks });
-  }
+  };
 
-  function addObjectPick(x: number, y: number) {
+  const addObjectPick = (x: number, y: number) => {
     if (objectPicks.length >= MAX_OBJECT_PICKS) {
       toast(`Up to ${MAX_OBJECT_PICKS} objects per run`);
       return;
@@ -530,38 +506,38 @@ function useComposerState() {
       ...objectPicks,
       { id: crypto.randomUUID(), x, y, label: '', referenceId: free?.id ?? null },
     ]);
-  }
+  };
 
-  function updateObjectPick(id: string, patch: Partial<Pick<ObjectPick, 'label' | 'referenceId'>>) {
+  const updateObjectPick = (id: string, patch: Partial<Pick<ObjectPick, 'label' | 'referenceId'>>) => {
     writePicks(objectPicks.map((pick) => (pick.id === id ? { ...pick, ...patch } : pick)));
-  }
+  };
 
-  function removeObjectPick(id: string) {
+  const removeObjectPick = (id: string) => {
     writePicks(objectPicks.filter((pick) => pick.id !== id));
-  }
+  };
 
   /** The payload names references by backend id; the pick holds the tile's local id. */
-  function toJobObjectPick({ x, y, label, referenceId }: ObjectPick): JobObjectPick {
+  const toJobObjectPick = ({ x, y, label, referenceId }: ObjectPick): JobObjectPick => {
     const reference = elementReferences.find((item) => item.id === referenceId);
     return { x, y, label: label.trim(), referenceId: reference?.referenceId ?? null };
-  }
+  };
 
-  function toggleGridCell(cell: string) {
+  const toggleGridCell = (cell: string) => {
     setPickedCells(toggleCell(gridCells, cell, MAX_VARIATIONS));
-  }
+  };
 
-  function applyTemplate(template: Pick<Template, 'prompt' | 'mode'>) {
+  const applyTemplate = (template: Pick<Template, 'prompt' | 'mode'>) => {
     setPrompt(template.prompt);
     changeMode(template.mode);
     // Focus after the page that holds the composer has rendered.
     window.setTimeout(() => promptRef.current?.focus(), 0);
-  }
+  };
 
   /**
    * Set up the composer like a featured case: its mode, model and prompt. Output format is left
    * alone on purpose: it follows the user's own clip, not the example's.
    */
-  function recreate(featured: FeaturedCase) {
+  const recreate = (featured: FeaturedCase) => {
     stopTyping();
     setPrompt(featured.prompt);
     changeMode(featured.mode);
@@ -575,17 +551,16 @@ function useComposerState() {
       toast('Setup loaded — add your clip');
       setSourceCue((cue) => cue + 1);
     }
-  }
+  };
 
-  function stopTyping() {
+  const stopTyping = () => {
     if (typingTimer.current !== null) {
       window.clearInterval(typingTimer.current);
       typingTimer.current = null;
     }
-  }
+  };
 
-  /** Reveal text a few characters at a time, like a streamed AI answer. */
-  function typeIn(text: string) {
+  const typeIn = (text: string) => {
     stopTyping();
     const step = Math.max(2, Math.ceil(text.length / 30));
     let shown = 0;
@@ -598,10 +573,9 @@ function useComposerState() {
         promptRef.current?.focus();
       }
     }, 16);
-  }
+  };
 
-  /** Empty prompt → new idea; typed prompt → enhanced version of it (optionally in a direction). */
-  async function inspire(directionId?: string) {
+  const inspire = async (directionId?: string) => {
     if (isInspiring) return;
     stopTyping();
     inspireAbort.current?.abort();
@@ -636,16 +610,14 @@ function useComposerState() {
         setIsInspiring(false);
       }
     }
-  }
+  };
 
-  /** Typing while an idea streams in hands control back to the user. */
-  function editPrompt(value: string) {
+  const editPrompt = (value: string) => {
     stopTyping();
     setPrompt(value);
-  }
+  };
 
-  /** Charge credits and queue a real job (POST /api/jobs). Resolves false if it didn't start. */
-  async function startGeneration(input: GenerationInput): Promise<boolean> {
+  const startGeneration = async (input: GenerationInput): Promise<boolean> => {
     const price = estimateCost({
       model: getModel(input.model),
       duration: input.settings.duration,
@@ -692,7 +664,7 @@ function useComposerState() {
     } finally {
       setIsGenerating(false);
     }
-  }
+  };
 
   // Keep a ref for the poller so the interval isn't rebuilt on every update.
   useEffect(() => {
@@ -704,7 +676,6 @@ function useComposerState() {
     .map((generation) => generation.id)
     .join(',');
 
-  // Poll running jobs until they finish; announce the outcome once.
   useEffect(() => {
     if (!activeJobIds) return;
     let cancelled = false;
@@ -749,7 +720,6 @@ function useComposerState() {
     };
   }, [activeJobIds]);
 
-  // Load recent jobs from the server so the board survives a reload.
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -780,7 +750,7 @@ function useComposerState() {
     };
   }, []);
 
-  function generate() {
+  const generate = () => {
     const trimmed = prompt.trim();
     // A picked style is direction enough: the prompt becomes optional.
     if (!source || (!trimmed && !variationStyles) || isGenerating) return;
@@ -820,10 +790,9 @@ function useComposerState() {
       variations: variationStyles ?? undefined,
       objectPicks: mode === 'object' ? objectPicks.map(toJobObjectPick) : [],
     });
-  }
+  };
 
-  /** Stops a running generation; variations that already finished stay on the board. */
-  async function stopGeneration(generation: Generation) {
+  const stopGeneration = async (generation: Generation) => {
     try {
       const job = await cancelJob(generation.id);
       setGenerations((current) =>
@@ -833,10 +802,9 @@ function useComposerState() {
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
-  }
+  };
 
-  /** Re-run a result with the same prompt, references and settings, and a fresh seed. */
-  async function moreLikeThis(generation: Generation): Promise<boolean> {
+  const moreLikeThis = async (generation: Generation): Promise<boolean> => {
     if (isGenerating) {
       toast('Wait a moment — the last request is still being sent');
       return false;
@@ -862,7 +830,6 @@ function useComposerState() {
     });
 
     if (started) {
-      // Mirror the run in the composer so the user can tweak and go again.
       setSource(generation.video);
       setPrompt(generation.prompt);
       changeMode(generation.mode);
@@ -870,7 +837,7 @@ function useComposerState() {
       setSettings(nextSettings);
     }
     return started;
-  }
+  };
 
   return {
     source,
@@ -936,33 +903,29 @@ function useComposerState() {
     moreLikeThis,
     stopGeneration,
   };
-}
+};
 
 export type ComposerValue = ReturnType<typeof useComposerState>;
 
 const ComposerContext = createContext<ComposerValue | null>(null);
 
 /** Composer state lives above the pages so Library/Explore can feed the Create page. */
-export function ComposerProvider({ children }: { children: ReactNode }) {
+export const ComposerProvider = ({ children }: { children: ReactNode }) => {
   const value = useComposerState();
   return (
     <ComposerContext.Provider value={value}>{children}</ComposerContext.Provider>
   );
-}
+};
 
-export function useComposer() {
+const useComposer = () => {
   const value = useContext(ComposerContext);
   if (!value) {
     throw new Error('useComposer must be used inside ComposerProvider');
   }
   return value;
-}
+};
 
-/**
- * Which part of the clip is used. Once processed: "Using 5–12 s of 22 s".
- * Before that, or on older rows: "only the first 10 s is used" for long clips.
- */
-function describeWindow(video: Video | null, model: ReturnType<typeof getModel>): string | null {
+const describeWindow = (video: Video | null, model: ReturnType<typeof getModel>): string | null => {
   if (!video) return null;
   const total = video.durationSeconds;
   const start = video.trimStartSeconds ?? 0;
@@ -972,4 +935,6 @@ function describeWindow(video: Video | null, model: ReturnType<typeof getModel>)
     return `Using ${round(start)}–${round(start + kept)}s of ${round(total)}s.`;
   }
   return sourceLengthNotice(model, total);
-}
+};
+
+export default useComposer;

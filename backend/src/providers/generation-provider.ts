@@ -29,7 +29,6 @@ export type GenerationStatus =
   | { state: 'failed'; error: string };
 
 export interface GenerationProvider {
-  /** Starts a generation and returns the provider's request id. */
   submit(request: GenerationRequest): Promise<string>;
   getStatus(model: string, requestId: string): Promise<GenerationStatus>;
 }
@@ -49,7 +48,6 @@ export class ProviderError extends Error {
   }
 }
 
-/** Timeouts, rate limits and server errors may succeed later; any other failure will not. */
 export function isRetryableHttpStatus(status: number): boolean {
   return status === 408 || status === 429 || status >= 500;
 }

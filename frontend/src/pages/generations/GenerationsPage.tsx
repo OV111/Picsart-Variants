@@ -2,12 +2,12 @@ import { CompareViewer } from '@/components/compare';
 import { Grid, Sparkle } from '@/components/icons';
 import { GenerationCard } from '@/components/results';
 import { Button } from '@/components/ui/button';
-import { useCompareViewer } from '@/hooks/useCompareViewer';
-import { useComposer } from '@/hooks/useComposer';
+import useCompareViewer from '@/hooks/useCompareViewer';
+import useComposer from '@/hooks/useComposer';
 import { navigate } from '@/hooks/useRoute';
-import { PageBody, PageHeader } from '@/pages/PageHeader';
+import PageHeader, { PageBody } from '@/pages/PageHeader';
 
-export function GenerationsPage() {
+const GenerationsPage = () => {
   const { generations, moreLikeThis } = useComposer();
   const viewer = useCompareViewer(generations);
 
@@ -45,4 +45,6 @@ export function GenerationsPage() {
       />
     </PageBody>
   );
-}
+};
+
+export default GenerationsPage;

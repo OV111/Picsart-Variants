@@ -12,7 +12,6 @@ const manifestSchema = z.object({
   scenarios: z.array(
     z.object({
       id: z.string().regex(/^[\w-]+$/, 'must be letters, digits, - or _'),
-      // For the presenter: which feature the clip shows and the prompt to type.
       feature: z.string().optional(),
       prompt: z.string().optional(),
       source: demoFileNameSchema,
@@ -30,14 +29,12 @@ export interface DemoResult {
   filePath: string;
 }
 
-/** What the presenter's UI may know about a scenario: no file paths. */
 export interface DemoScenarioView {
   id: string;
   feature: string | null;
   prompt: string | null;
   source: string;
   aliases: string[];
-  /** How many prepared results exist; more variations than this would repeat clips. */
   resultCount: number;
 }
 
@@ -45,10 +42,6 @@ interface DemoScenario extends Omit<DemoScenarioView, 'resultCount'> {
   results: DemoResult[];
 }
 
-/**
- * Prepared before/after clips for presenting the product without a real model.
- * Uploading a scenario's source clip makes the mock return that scenario's results.
- */
 export class DemoLibrary {
   private constructor(private readonly bySource: Map<string, DemoScenario>) {}
 
@@ -129,7 +122,6 @@ ${z.prettifyError(parsed.error)}`,
     );
   }
 
-  /** Results for an uploaded file, matched on its name; null when it is not a demo clip. */
   resultsFor(sourceFilename: string): DemoResult[] | null {
     return (
       this.bySource.get(path.basename(sourceFilename).toLowerCase())?.results ??

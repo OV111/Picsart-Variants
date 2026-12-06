@@ -1,17 +1,12 @@
 import { Coins, Sparkle, Spinner } from '@/components/icons';
-
-/** What the button is waiting on, in the order the user meets it. */
-export type GeneratePhase = 'uploading' | 'preparing' | 'generating' | 'ready';
+import type { GeneratePhase } from '@/lib/types';
 
 interface GenerateButtonProps {
   phase: GeneratePhase;
-  /** Video upload percent while phase is 'uploading' (null for reference-only uploads). */
   uploadPercent: number | null;
   disabled: boolean;
   cost: number;
-  /** Shown as the tooltip, e.g. "8s × 4 variations = 32 credits". */
   costBreakdown: string;
-  /** Why generating is blocked, if it is. */
   blockedReason?: string | null;
   onClick: () => void;
 }
@@ -22,11 +17,7 @@ const busyLabels: Record<Exclude<GeneratePhase, 'ready'>, string> = {
   generating: 'Generating…',
 };
 
-/**
- * Primary action. While files upload or the video is processed it becomes a
- * progress pill ("Uploading 45%…", "Preparing…"), then turns into Generate.
- */
-export function GenerateButton({
+const GenerateButton = ({
   phase,
   uploadPercent,
   disabled,
@@ -34,7 +25,7 @@ export function GenerateButton({
   costBreakdown,
   blockedReason,
   onClick,
-}: GenerateButtonProps) {
+}: GenerateButtonProps) => {
   const busy = phase !== 'ready';
   const label =
     phase === 'uploading' && uploadPercent !== null
@@ -74,4 +65,6 @@ export function GenerateButton({
       )}
     </button>
   );
-}
+};
+
+export default GenerateButton;

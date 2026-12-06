@@ -30,7 +30,6 @@ process.env.GENERATION_POLL_INTERVAL_MS = '1000';
 
 const FLOW_TIMEOUT_MS = 120_000;
 
-/** The main path a user takes: upload a clip, wait for it to be prepared, generate, poll. */
 describe('Upload to finished variations (e2e)', () => {
   let app: INestApplication<App>;
   let directory: string;

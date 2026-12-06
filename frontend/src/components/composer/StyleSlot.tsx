@@ -3,26 +3,22 @@ import { ChevronRight, Close, Palette } from '@/components/icons';
 import { cn } from 'cn';
 import { STYLE_INTENSITIES } from '@/lib/style-presets';
 import type { ReferenceImage } from '@/lib/types';
-import { ReferenceTile } from './ReferenceTile';
+import ReferenceTile from './ReferenceTile';
 import { StyleSwatch } from './StylePicker';
 import { cardClass } from './styles';
 import type { StyleChoice } from './useStyleChoice';
 
 interface StyleSlotProps {
   choice: StyleChoice;
-  /** The user's own style image, if they uploaded one. */
   upload: ReferenceImage | null;
-  /** False when the model's reference cap is already used up by Characters. */
   canUpload: boolean;
   onOpen: () => void;
-  /** Dropping an image straight on the row uploads it, as before. */
   onUpload: (file: File) => void;
   onRemoveUpload: (id: string) => void;
   onRetryUpload: (id: string) => void;
 }
 
-/** The Style row: opens the picker and shows what's chosen (preset, Style Tour or own image). */
-export function StyleSlot({
+const StyleSlot = ({
   choice,
   upload,
   canUpload,
@@ -30,10 +26,10 @@ export function StyleSlot({
   onUpload,
   onRemoveUpload,
   onRetryUpload,
-}: StyleSlotProps) {
+}: StyleSlotProps) => {
   const [dragging, setDragging] = useState(false);
 
-  function handleDrop(event: DragEvent<HTMLElement>) {
+  const handleDrop = (event: DragEvent<HTMLElement>) => {
     event.preventDefault();
     setDragging(false);
     const file = event.dataTransfer.files?.[0];
@@ -41,16 +37,16 @@ export function StyleSlot({
       choice.clear();
       onUpload(file);
     }
-  }
+  };
 
   const { presets, tour } = choice;
   const intensity = STYLE_INTENSITIES.find((item) => item.value === choice.intensity)?.label;
   const hasChoice = Boolean(upload) || presets.length > 0;
 
-  function clear() {
+  const clear = () => {
     choice.clear();
     if (upload) onRemoveUpload(upload.id);
-  }
+  };
 
   return (
     // The row glows faintly: it is the one optional step that changes the look the most.
@@ -137,10 +133,9 @@ export function StyleSlot({
       )}
     </div>
   );
-}
+};
 
-/** Picked presets as a small fanned stack (one card per Style Tour style). */
-function SwatchStack({ presets }: { presets: StyleChoice['presets'] }) {
+const SwatchStack = ({ presets }: { presets: StyleChoice['presets'] }) => {
   const shown = presets.slice(0, 3);
   return (
     <span className="relative grid size-10 shrink-0 place-items-center">
@@ -157,9 +152,9 @@ function SwatchStack({ presets }: { presets: StyleChoice['presets'] }) {
       })}
     </span>
   );
-}
+};
 
-function EmptyStack() {
+const EmptyStack = () => {
   return (
     <span className="relative grid size-10 shrink-0 place-items-center">
       <span className="absolute size-8 -translate-x-1.5 -rotate-12 rounded-[8px] bg-gradient-to-br from-action/70 to-action/20" />
@@ -169,4 +164,6 @@ function EmptyStack() {
       </span>
     </span>
   );
-}
+};
+
+export default StyleSlot;

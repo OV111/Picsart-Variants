@@ -4,21 +4,19 @@ import { Check, ChevronRight, Sliders } from '@/components/icons';
 import { cn } from 'cn';
 import {
   ASPECT_RATIOS,
-  type CostEstimate,
   DURATIONS,
   getModel,
   RESOLUTION_FACTOR,
   RESOLUTIONS,
   VARIATION_COUNTS,
 } from '@/lib/options';
-import type { ComposerSettings } from '@/lib/types';
-import { cellKey, type GridAxisItem } from '@/lib/variation-grid';
+import type { ComposerSettings, CostEstimate, GridAxisItem } from '@/lib/types';
+import { cellKey } from '@/lib/variation-grid';
 import { popupClass, rowClass } from './styles';
 
 export interface VariationGridProps {
   rows: GridAxisItem[];
   columns: GridAxisItem[];
-  /** Ticked cells, each one variation. */
   cells: string[];
   max: number;
   onToggle: (cell: string) => void;
@@ -29,22 +27,17 @@ interface SettingsPanelProps {
   settings: ComposerSettings;
   estimate: CostEstimate;
   onSettingsChange: (settings: ComposerSettings) => void;
-  /** Variations this run makes: the grid's ticked cells, or the plain count. */
   variationCount: number;
-  /** Set when there are several references or styles to combine. */
   grid: VariationGridProps | null;
   creditLimit: number | null;
   onCreditLimitChange: (limit: number | null) => void;
   remaining: number;
-  /** Why the price blocks Generate (over the limit or the balance). */
   costIssue: string | null;
 }
 
-/** Suggested cap when the user turns the limit on: room for this run, nothing wild. */
 const DEFAULT_CREDIT_LIMIT = 50;
 
-
-export function SettingsPanel({
+const SettingsPanel = ({
   model,
   settings,
   estimate,
@@ -55,11 +48,11 @@ export function SettingsPanel({
   onCreditLimitChange,
   remaining,
   costIssue,
-}: SettingsPanelProps) {
+}: SettingsPanelProps) => {
   const modelOption = getModel(model);
-  function update(patch: Partial<ComposerSettings>) {
+  const update = (patch: Partial<ComposerSettings>) => {
     onSettingsChange({ ...settings, ...patch });
-  }
+  };
 
   const { controls } = modelOption;
   const followsSource = !controls.resolution && !controls.aspect && !controls.duration;
@@ -224,26 +217,25 @@ export function SettingsPanel({
       </Popover.Portal>
     </Popover.Root>
   );
-}
+};
 
-export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export const Field = ({ label, children }: { label: string; children: React.ReactNode }) => {
   return (
     <div>
       <p className="mb-1.5 text-xs font-medium text-muted-foreground">{label}</p>
       {children}
     </div>
   );
-}
+};
 
 interface ChipsProps {
   options: readonly string[];
-  /** Optional tooltip per option, same order as `options`. */
   hints?: readonly string[];
   value: string;
   onChange: (value: string) => void;
 }
 
-export function Chips({ options, hints, value, onChange }: ChipsProps) {
+export const Chips = ({ options, hints, value, onChange }: ChipsProps) => {
   return (
     <div className="flex flex-wrap gap-1">
       {options.map((option, index) => {
@@ -268,13 +260,9 @@ export function Chips({ options, hints, value, onChange }: ChipsProps) {
       })}
     </div>
   );
-}
+};
 
-/**
- * References down the side, styles across the top. Each ticked cell is one variation,
- * e.g. "Ref 2 in Claymation".
- */
-function VariationGrid({ rows, columns, cells, max, onToggle }: VariationGridProps) {
+const VariationGrid = ({ rows, columns, cells, max, onToggle }: VariationGridProps) => {
   const full = cells.length >= max;
   return (
     <div className="overflow-x-auto">
@@ -337,4 +325,6 @@ function VariationGrid({ rows, columns, cells, max, onToggle }: VariationGridPro
       </table>
     </div>
   );
-}
+};
+
+export default SettingsPanel;

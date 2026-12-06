@@ -1,28 +1,27 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Spinner } from '@/components/icons';
+import { Compass, Spinner } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import { useComposer } from '@/hooks/useComposer';
-import { useCredits } from '@/hooks/useCredits';
+import useComposer from '@/hooks/useComposer';
+import useCredits from '@/hooks/useCredits';
 import { getModel, VARIATION_COUNTS } from '@/lib/options';
-import type { StudioMode } from '@/lib/types';
+import type { StudioMode, GeneratePhase } from '@/lib/types';
 import { cn } from 'cn';
-import { FormatChips } from './FormatChips';
-import { GenerateButton, type GeneratePhase } from './GenerateButton';
-import { InspireButton } from './InspireButton';
-import { ModelPicker } from './ModelPicker';
-import { ModeSwitch } from './ModeSwitch';
-import { ObjectPicker } from './ObjectPicker';
-import { ReferenceSlot } from './ReferenceSlot';
-import { SettingsPanel } from './SettingsPanel';
-import { SourceSlot } from './SourceSlot';
+import FormatChips from './FormatChips';
+import GenerateButton from './GenerateButton';
+import InspireButton from './InspireButton';
+import ModelPicker from './ModelPicker';
+import ModeSwitch from './ModeSwitch';
+import ObjectPicker from './ObjectPicker';
+import ReferenceSlot from './ReferenceSlot';
+import SettingsPanel from './SettingsPanel';
+import SourceSlot from './SourceSlot';
 import { cardClass } from './styles';
-import { StylePicker } from './StylePicker';
-import { StyleSlot } from './StyleSlot';
-import { TrimDialog } from './TrimDialog';
+import StylePicker from './StylePicker';
+import StyleSlot from './StyleSlot';
+import TrimDialog from './TrimDialog';
 
 const PROMPT_LIMIT = 500;
 const MAX_VARIATIONS = Math.max(...VARIATION_COUNTS);
-/** One line while idle, so the prompt reads as a field without eating the panel. */
 const PROMPT_CLOSED_HEIGHT = 24;
 const PROMPT_OPEN_HEIGHT = 96;
 
@@ -32,15 +31,10 @@ const placeholders: Record<StudioMode, string> = {
 };
 
 interface StudioPanelProps {
-  /** Set only while the getting-started checklist is hidden. */
-  onReopenGettingStarted?: () => void;
+  onStartTour?: () => void;
 }
 
-/**
- * The studio panel, top to bottom in the order the user works:
- * mode → style → source clip → settings → references → prompt → model → Generate (pinned).
- */
-export function StudioPanel({ onReopenGettingStarted }: StudioPanelProps) {
+const StudioPanel = ({ onStartTour }: StudioPanelProps) => {
   const composer = useComposer();
   const { remaining } = useCredits();
   const model = getModel(composer.model);
@@ -96,86 +90,93 @@ export function StudioPanel({ onReopenGettingStarted }: StudioPanelProps) {
         className="flex flex-col gap-2.5 p-3 *:shrink-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         <header className="mb-6 flex h-14 items-center justify-between gap-2 pl-2">
           <span className="truncate text-2xl font-bold tracking-tight">Picsart Variants</span>
-          {onReopenGettingStarted && (
+          {onStartTour && (
             <Button
               variant="ghost"
               size="sm"
-              aria-label="Show getting started checklist"
-              onClick={onReopenGettingStarted}
+              aria-label="Replay the studio tour"
+              onClick={onStartTour}
               className="text-muted-foreground"
             >
-             
+              <Compass />
+              Tour
             </Button>
           )}
         </header>
 
-        <ModeSwitch value={composer.mode} onChange={composer.setMode} />
+        <div data-tour="mode">
+          <ModeSwitch value={composer.mode} onChange={composer.setMode} />
+        </div>
 
         {composer.mode === 'motion' && (
-          <StyleSlot
-            choice={styleChoice}
-            upload={styleReference}
-            canUpload={referenceRoom > 0}
-            onOpen={() => setStylesOpen((open) => !open)}
-            onUpload={(file) => void composer.addReferences([file], 'style')}
-            onRemoveUpload={composer.removeReference}
-            onRetryUpload={composer.retryReference}
-          />
-        )}
-
-        <SourceSlot
-          source={composer.source}
-          isUploading={composer.isUploading}
-          uploadProgress={composer.uploadProgress}
-          onUpload={composer.uploadSource}
-          onRemove={composer.removeSource}
-          onEditTrim={composer.canEditTrim ? composer.editTrim : undefined}
-          cue={composer.sourceCue}
-          footer={
-            <FormatChips
-              model={model}
-              source={composer.source}
-              settings={composer.settings}
-              onSettingsChange={composer.setSettings}
+          <div data-tour="style">
+            <StyleSlot
+              choice={styleChoice}
+              upload={styleReference}
+              canUpload={referenceRoom > 0}
+              onOpen={() => setStylesOpen((open) => !open)}
+              onUpload={(file) => void composer.addReferences([file], 'style')}
+              onRemoveUpload={composer.removeReference}
+              onRetryUpload={composer.retryReference}
             />
-          }
-        />
-
-        {composer.isSourcePreparing && (
-          <Note>
-            <Spinner className="size-3.5 animate-spin" />
-            Preparing your video — Generate unlocks when it's ready.
-          </Note>
+          </div>
         )}
-        {composer.sourceNotice && !composer.sourceIssue && <Note>{composer.sourceNotice}</Note>}
-        {composer.sourceIssue && <Note alert>{composer.sourceIssue}</Note>}
 
-        {composer.mode === 'object' && source && sourceReady && (
-          <ObjectPicker
-            source={source}
-            picks={composer.objectPicks}
-            references={elementReferences}
-            onAdd={composer.addObjectPick}
-            onUpdate={composer.updateObjectPick}
-            onRemove={composer.removeObjectPick}
+        <div data-tour="inputs" className="flex flex-col gap-2.5">
+          <SourceSlot
+            source={composer.source}
+            isUploading={composer.isUploading}
+            uploadProgress={composer.uploadProgress}
+            onUpload={composer.uploadSource}
+            onRemove={composer.removeSource}
+            onEditTrim={composer.canEditTrim ? composer.editTrim : undefined}
+            cue={composer.sourceCue}
+            footer={
+              <FormatChips
+                model={model}
+                source={composer.source}
+                settings={composer.settings}
+                onSettingsChange={composer.setSettings}
+              />
+            }
           />
-        )}
 
-        <ReferenceSlot
-          references={elementReferences}
-          room={referenceRoom}
-          onAdd={(files) => void composer.addReferences(files)}
-          onRemove={composer.removeReference}
-          onKindChange={composer.setReferenceKind}
-          onRetry={composer.retryReference}
-          library={composer.library}
-          onAddFromLibrary={composer.addLibraryReference}
-          onSaveToLibrary={composer.saveToLibrary}
-          onRemoveFromLibrary={composer.removeFromLibrary}
-        />
-        {composer.referenceIssue && <Note alert>{composer.referenceIssue}</Note>}
+          {composer.isSourcePreparing && (
+            <Note>
+              <Spinner className="size-3.5 animate-spin" />
+              Preparing your video — Generate unlocks when it's ready.
+            </Note>
+          )}
+          {composer.sourceNotice && !composer.sourceIssue && <Note>{composer.sourceNotice}</Note>}
+          {composer.sourceIssue && <Note alert>{composer.sourceIssue}</Note>}
 
-        <section className={cn(cardClass, 'p-3 focus-within:border-white/20')}>
+          {composer.mode === 'object' && source && sourceReady && (
+            <ObjectPicker
+              source={source}
+              picks={composer.objectPicks}
+              references={elementReferences}
+              onAdd={composer.addObjectPick}
+              onUpdate={composer.updateObjectPick}
+              onRemove={composer.removeObjectPick}
+            />
+          )}
+
+          <ReferenceSlot
+            references={elementReferences}
+            room={referenceRoom}
+            onAdd={(files) => void composer.addReferences(files)}
+            onRemove={composer.removeReference}
+            onKindChange={composer.setReferenceKind}
+            onRetry={composer.retryReference}
+            library={composer.library}
+            onAddFromLibrary={composer.addLibraryReference}
+            onSaveToLibrary={composer.saveToLibrary}
+            onRemoveFromLibrary={composer.removeFromLibrary}
+          />
+          {composer.referenceIssue && <Note alert>{composer.referenceIssue}</Note>}
+        </div>
+
+        <section data-tour="prompt" className={cn(cardClass, 'p-3 focus-within:border-white/20')}>
           <div className="flex items-center gap-2 pl-1">
             <label htmlFor="studio-prompt" className="cursor-pointer text-[15px] font-semibold">
               Prompt
@@ -242,7 +243,7 @@ export function StudioPanel({ onReopenGettingStarted }: StudioPanelProps) {
       </div>
 
       {/* Pinned so Generate is always one glance away, however long the panel gets. */}
-      <div className="sticky bottom-0 border-t border-white/[0.06] bg-[#151517] p-3 lg:rounded-b-[22px]">
+      <div data-tour="generate" className="sticky bottom-0 border-t border-white/[0.06] bg-[#151517] p-3 lg:rounded-b-[22px]">
         <GenerateButton
           phase={phase}
           uploadPercent={composer.isUploading ? composer.uploadProgress : null}
@@ -276,9 +277,9 @@ export function StudioPanel({ onReopenGettingStarted }: StudioPanelProps) {
       />
     </aside>
   );
-}
+};
 
-function Note({ alert = false, children }: { alert?: boolean; children: ReactNode }) {
+const Note = ({ alert = false, children }: { alert?: boolean; children: ReactNode }) => {
   return (
     <p
       role={alert ? 'alert' : 'status'}
@@ -290,4 +291,6 @@ function Note({ alert = false, children }: { alert?: boolean; children: ReactNod
       {children}
     </p>
   );
-}
+};
+
+export default StudioPanel;

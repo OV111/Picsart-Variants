@@ -5,7 +5,7 @@ import type { Generation } from '@/lib/types';
  * Which variation is open in the before/after viewer.
  * Stores ids, not the object, so the viewer always reads the live generation.
  */
-export function useCompareViewer(generations: Generation[]) {
+const useCompareViewer = (generations: Generation[]) => {
   const [open, setOpen] = useState<{ generationId: string; index: number } | null>(null);
 
   return {
@@ -17,4 +17,6 @@ export function useCompareViewer(generations: Generation[]) {
       setOpen({ generationId: generation.id, index }),
     close: () => setOpen(null),
   };
-}
+};
+
+export default useCompareViewer;

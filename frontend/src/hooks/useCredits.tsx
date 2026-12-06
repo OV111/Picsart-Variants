@@ -5,20 +5,12 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { CreditsValue } from '@/lib/types';
 
 const TOTAL_CREDITS = 210;
-
-interface CreditsValue {
-  total: number;
-  used: number;
-  remaining: number;
-  usedPercent: number;
-  spend: (amount: number) => void;
-}
-
 const CreditsContext = createContext<CreditsValue | null>(null);
 
-export function CreditsProvider({ children }: { children: ReactNode }) {
+export const CreditsProvider = ({ children }: { children: ReactNode }) => {
   const [remaining, setRemaining] = useState(TOTAL_CREDITS);
 
   const value = useMemo<CreditsValue>(
@@ -39,12 +31,14 @@ export function CreditsProvider({ children }: { children: ReactNode }) {
   return (
     <CreditsContext.Provider value={value}>{children}</CreditsContext.Provider>
   );
-}
+};
 
-export function useCredits() {
+const useCredits = () => {
   const value = useContext(CreditsContext);
   if (!value) {
     throw new Error('useCredits must be used inside CreditsProvider');
   }
   return value;
-}
+};
+
+export default useCredits;

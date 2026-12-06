@@ -6,7 +6,7 @@ interface PageHeaderProps {
   action?: ReactNode;
 }
 
-export function PageHeader({ title, description, action }: PageHeaderProps) {
+const PageHeader = ({ title, description, action }: PageHeaderProps) => {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
@@ -16,12 +16,14 @@ export function PageHeader({ title, description, action }: PageHeaderProps) {
       {action}
     </div>
   );
-}
+};
 
-export function PageBody({ children }: { children: ReactNode }) {
+export const PageBody = ({ children }: { children: ReactNode }) => {
   return (
     <div className="h-full overflow-y-auto px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto w-full max-w-6xl">{children}</div>
     </div>
   );
-}
+};
+
+export default PageHeader;

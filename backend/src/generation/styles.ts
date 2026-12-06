@@ -128,7 +128,6 @@ const PHRASING: Record<StyleIntensity, (look: string) => string> = {
     `Transform the entire scene completely into this style: ${look}.`,
 };
 
-/** The style as an instruction for the model, worded for how strongly it should apply. */
 export function describeStyle(
   style: StyleId,
   intensity: StyleIntensity,

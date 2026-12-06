@@ -32,7 +32,6 @@ if (!portFree) {
 const url = new URL(process.env.DATABASE_URL);
 url.pathname = `/${DEMO_DATABASE}`;
 
-// Set on this process: the commands below inherit it, and the server runs in it.
 process.env.DATABASE_URL = url.toString();
 process.env.GENERATION_PROVIDER = 'mock';
 

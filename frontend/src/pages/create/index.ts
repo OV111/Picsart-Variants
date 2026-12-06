@@ -1,1 +1,1 @@
-export { CreatePage } from './CreatePage';
+export { default as CreatePage } from './CreatePage';

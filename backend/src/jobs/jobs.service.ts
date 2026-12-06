@@ -43,10 +43,8 @@ const WITH_VARIATIONS = {
   variations: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
 } satisfies Prisma.JobInclude;
 
-/** A variation can only be regenerated once it has stopped running. */
 const FINISHED_STATUSES = ['SUCCEEDED', 'FAILED', 'CANCELED'] as const;
 
-/** The variation-specific columns, as stored. */
 interface VariationConfig {
   style: string | null;
   styleIntensity: string | null;
@@ -118,7 +116,6 @@ export class JobsService {
         mode: GENERATION_MODES[input.mode],
         model: input.model,
         prompt: input.prompt,
-        // The variation list is the source of truth for the count.
         settings: { ...input.settings, variations: inputs.length },
         references: references as unknown as Prisma.InputJsonValue,
         objectPicks: input.objectPicks,
@@ -274,7 +271,6 @@ export class JobsService {
     return this.findOne(jobId);
   }
 
-  /** Returns the processed clip's length in seconds, when known. */
   private async requireReadyVideo(videoId: string): Promise<number | null> {
     const video = await this.prisma.video.findUnique({
       where: { id: videoId },
@@ -329,7 +325,6 @@ export class JobsService {
     });
   }
 
-  /** Resolves each variation's style image id (or null) to a stored snapshot. */
   private async resolveStyleImages(
     ids: (string | null)[],
   ): Promise<(StoredVariationReference | null)[]> {
@@ -419,7 +414,6 @@ export class JobsService {
   }
 }
 
-/** Images one variation sends: shared ones, with its own style image replacing a shared one. */
 function countImagesSent(
   shared: readonly { kind: string }[],
   hasOwnStyleImage: boolean,
